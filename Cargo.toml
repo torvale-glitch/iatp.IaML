@@ -1,0 +1,17 @@
+﻿[workspace]
+resolver = "2"
+members = [
+    "crates/iaml-core",
+    "crates/iatp-audit",
+    "crates/iatp-transport",
+    "crates/adapter-mcp-2026",
+    "crates/adapter-a2a-v1",
+    "crates/iatp-registry",
+    "bench",
+    "src-tauri",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"

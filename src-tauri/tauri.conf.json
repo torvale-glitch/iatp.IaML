@@ -1,0 +1,32 @@
+{
+  "build": {
+    "distDir": "../src",
+    "devPath": "../src",
+    "withGlobalTauri": true
+  },
+  "package": {
+    "productName": "IaOS.Workbench",
+    "version": "1.0.0"
+  },
+  "tauri": {
+    "allowlist": {
+      "all": true
+    },
+
+    "bundle": {
+      "active": false,
+      "identifier": "com.iatp.aios",
+      "resources": [
+       "icons/icon.ico"
+      ]
+      },
+    "windows": [
+      {
+        "title": "iatp://IaOS.Workbench - The \"AI\" (into \"IA\") Operating System",
+        "width": 1024,
+        "height": 768,
+        "resizable": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+﻿:IaML.MenuConfig.Profile.
+:Profile.Identity. "03_IaML_Architect"
+
+:Menu. "Structure Macros"
+:Item. "Wrap Selection in :Ia.eHum. (Quarantine)"
+:Shortcut. "Ctrl+H"
+:Action. -> :TextInsert. ":Ia.eHum.\n  {{SELECTION}}{{CURSOR}}\n:eIa.eHum."
+
+:Item. "Wrap Selection in :Ia.Inst. (Directive)"
+:Shortcut. "Ctrl+I"
+:Action. -> :TextInsert. ":Ia.Inst.\n  {{SELECTION}}{{CURSOR}}\n:eIa.Inst."
+
+:Item. "Wrap Selection in :Ia.Inq. (Query)"
+:Shortcut. "Ctrl+Q"
+:Action. -> :TextInsert. ":Ia.Inq.\n  {{SELECTION}}{{CURSOR}}\n:eIa.Inq."
+
+:Item. "Wrap Selection in :Ia.Cont. (Context)"
+:Shortcut. "Ctrl+K"
+:Action. -> :TextInsert. ":Ia.Cont.\n  {{SELECTION}}{{CURSOR}}\n:eIa.Cont."
+
+:Menu. "System Envelopes"
+:Item. "Insert ::System.Context. Header"
+:Shortcut. "Ctrl+D"
+:Action. -> :TextInsert. "::System.Context.\n  :IaML.Doc.Head.\n    Title: '{{CURSOR}}'\n    Model: '{{ACTIVE_MODEL}}'\n    Mode: Operating\n  :eIaML.Doc.Head.\n\n  :IaML.Doc.Body.\n    :Ia.Inst.\n      {{SELECTION}}\n    :eIa.Inst.\n  :eIaML.Doc.Body.\n:eSystem.Context."
+
+:Item. "Insert Model Sidecar Manifest"
+:Action. -> :TextInsert. ":IaML.Model.Sidecar.\n  :Model.Identity. '{{ACTIVE_MODEL}}'\n  :Status. 'MOUNTED'\n  :Constraint. '{{CURSOR}}'\n:eIaML.Model.Sidecar."
+
+:Menu. "Compiler & Audit"
+:Item. "Run Syntax & Semantic Lint on Selection"
+:Action. -> :RunPrompt. ":IaML.Document.\n  :Ia.eHum.\n    {{SELECTION}}\n  :eIa.eHum.\n  :Ia.Inst.\n    Verify that every :Tag. in :Ia.eHum. has a matching :eTag. closure, proper indentation, and strict separation between :Ia.eHum. prose and :Ia.eCon. control directives.\n  :eIa.Inst.\n:eIaML.Document."

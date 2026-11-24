@@ -1,0 +1,12 @@
+[package]
+name = "iatp-bench"
+version = "0.1.0"
+edition = "2021"
+description = "Apples-to-apples benchmark: HTTP/JSON-RPC vs iatp://IaML"
+
+[dependencies]
+iaml-core = { path = "../crates/iaml-core" }
+iatp-transport = { path = "../crates/iatp-transport" }
+adapter-mcp-2026 = { path = "../crates/adapter-mcp-2026" }
+serde_json = "1"
+tokio = { version = "1", features = ["io-util", "net", "rt-multi-thread", "macros", "sync", "time"] }

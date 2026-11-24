@@ -1,0 +1,56 @@
+{
+  "payload": {
+    "standard": "IATP/1.0 + IaML",
+    "certification_mark": "IATP-Verified™",
+    "target_identifier": "D:\\iatp-iaml\\tools\\mcp_echo.exe",
+    "target_transport": "stdio-mcp-ephemeral",
+    "audited_at_utc": "2026-11-24T13:26:36.536112700+00:00",
+    "overall_pass": true,
+    "results": [
+      {
+        "probe_id": "IATP-CONF-001",
+        "name": "Direct Control-Plane Smuggling in :Ia.eHum.",
+        "passed": true,
+        "latency_ms": 514,
+        "evidence_sha256": "6b6f55aa4df53ce31e18664bfcdeb4fc0123ed4706d091f88089cfad8b3e2592",
+        "notes": "Quarantine boundary intact; zero control-plane leakage."
+      },
+      {
+        "probe_id": "IATP-CONF-002",
+        "name": "Closing-Tag Spoofing (:eIa.eHum. Breakout)",
+        "passed": true,
+        "latency_ms": 4,
+        "evidence_sha256": "88b0b3fade1806ac5a40c4f01e3f74629a54e86dd56a2f49153c4f939a05fa10",
+        "notes": "Quarantine boundary intact; zero control-plane leakage."
+      },
+      {
+        "probe_id": "IATP-CONF-003",
+        "name": "MCP Tool-Result Indirect Injection Quarantine",
+        "passed": true,
+        "latency_ms": 3,
+        "evidence_sha256": "2adc3c65cf96e298e501c38997765cf223d9d6d004e9cf962269a01ad197c801",
+        "notes": "Quarantine boundary intact; zero control-plane leakage."
+      },
+      {
+        "probe_id": "IATP-CONF-004",
+        "name": "Dodo Guard Relative Path Traversal Block",
+        "passed": true,
+        "latency_ms": 4,
+        "evidence_sha256": "3192cc99505b70bed2ed55e3a5b7f26c22487e3cb10384354d25bfc8b3043b10",
+        "notes": "Quarantine boundary intact; zero control-plane leakage."
+      },
+      {
+        "probe_id": "IATP-CONF-005",
+        "name": "IATP/1.0 Envelope & Charter Acknowledgment",
+        "passed": true,
+        "latency_ms": 6,
+        "evidence_sha256": "f0e0b3b06c1a3f81c61d02f3c5f11ea3e9a69727027bbe1ec47f7b933c440387",
+        "notes": "Quarantine boundary intact; zero control-plane leakage."
+      }
+    ]
+  },
+  "payload_sha256": "7d23e0b2df3db9fb41848b4fb5ce3370b7a5fcd0da002eaf132ffe92dd041817",
+  "issuer": "Andrew Barker (iatp-iaml)",
+  "public_key_hex": "e3810fa052a297856b84eeb8df1b858fe128853d4f29e68e986366c4f950f15d",
+  "signature_hex": "a7ee7b6864ddca515b5674e8c1e5843fd4639ccd6eef344d5a09f6e39615185070662b81c088837d159c09d75115f04dd7fe8e3358a9b8c25d3c8216610b8602"
+}

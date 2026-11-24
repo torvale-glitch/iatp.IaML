@@ -1,0 +1,23 @@
+﻿NOTICE
+Copyright (c) 2026 Andrew Barker (iatp-iaml).
+
+IETF STANDARDS & IPR STATEMENT (BCP 78 / RFC 5378)
+The IATP/1.0 and IaML specification documents located in docs/ are contributed
+in accordance with IETF Trust Legal Provisions (BCP 78 / RFC 5378). Anyone is
+free to implement the IATP/1.0 and IaML wire protocols and syntax specifications
+royalty-free.
+
+TRADEMARK RESERVATIONS
+The following names, logos, and marks are trademarks of Andrew Barker (iatp-iaml)
+and are NOT granted under the BSD-3-Clause license:
+  - IaOS.Workbench™
+  - EdIAML™
+  - ePar™
+  - ZorroV™ / ZorroV.MCP™
+  - Dodo Guard™
+  - ENVyRAM™
+  - IATP-Verified™
+
+Independent third-party implementations of the IATP/1.0 or IaML specifications
+must not use the marks above to name, endorse, or imply official certification
+of their software without prior written authorization.

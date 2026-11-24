@@ -1,0 +1,12 @@
+[package]
+name = "adapter-a2a-v1"
+version = "0.1.0"
+edition = "2021"
+description = "A2A v1.0.0 protocol binding (AgentCard, SendMessage, Task Artifacts) over iatp://IaML"
+
+[dependencies]
+iaml-core = { path = "../iaml-core" }
+iatp-transport = { path = "../iatp-transport" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["io-util", "net", "rt-multi-thread", "macros", "sync"] }

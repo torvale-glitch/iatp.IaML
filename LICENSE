@@ -1,0 +1,36 @@
+﻿================================================================================
+IATP / IaML & IaOS.Workbench — MULTI-TIER LICENSING MANIFEST
+Copyright (c) 2026 Andrew Barker (iatp-iaml). All Rights Reserved.
+================================================================================
+
+This repository separates the open, royalty-free IETF protocol specifications
+and core reference parser from the proprietary IaOS.Workbench application and
+commercial extensions.
+
+1. OPEN PROTOCOL SPECIFICATIONS & REFERENCE PARSER (BSD-3-CLAUSE)
+   Paths:
+     - docs/                  (IETF Internet-Drafts & Protocol Specifications)
+     - crates/iaml-core/      (Reference ePar segmenter & McfgScanner parser)
+     - tools/                 (Zero-dependency stdio MCP reference probes)
+
+   These components are licensed under the 3-Clause BSD License (see
+   LICENSE-APACHE-BSD.txt) in accordance with IETF Trust Legal Provisions
+   (BCP 78 / RFC 5378) to ensure unrestricted, royalty-free global adoption
+   of the IATP/1.0 and IaML wire formats.
+
+2. PROPRIETARY WORKBENCH APPLICATION & COMMERCIAL EXTENSIONS
+   Paths:
+     - src/                   (EdIAML Intent Composer UI & Syntax Engine)
+     - src-tauri/             (IaOS.Workbench desktop host, ZorroV & Dodo Guard)
+     - menus/                 (Curated .mcfg workflow cartridges)
+     - IaOS.Workbench.exe     (Compiled binary distributions)
+
+   These components are proprietary software licensed under the IaOS.Workbench
+   Commercial & Evaluation License (see LICENSE-COMMERCIAL.txt). Free use is
+   granted for individual development, academic research, and IETF protocol
+   conformance testing. Commercial redistribution, white-labeling, or multi-seat
+   enterprise deployment requires a commercial license.
+
+3. TRADEMARKS
+   See NOTICE for reserved product names and conformance certification marks.
+================================================================================

@@ -1,0 +1,12 @@
+﻿[package]
+name = "iaml-core"
+version = "0.1.0"
+edition = "2021"
+description = "Zero-dependency, zero-allocation #![no_std] parser for IaML binary frames, textual tags, ePar, and .mcfg profiles"
+
+license = "BSD-3-Clause"
+[features]
+default = ["alloc"]
+alloc = []
+
+[dependencies]

@@ -1,0 +1,617 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IaOS Workbench - EdIAML Terminal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * { 
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; 
+            box-sizing: border-box; 
+        }
+        body { 
+            background-color: #050505; 
+            color: #00a2ff; 
+            user-select: text; 
+            margin: 0; 
+            padding: 0; 
+        }
+        
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0d0d0d; }
+        ::-webkit-scrollbar-thumb { background: #112244; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #00a2ff; }
+
+        .pane { 
+            background: #0d0d0d; 
+            border: 1px solid #101e36; 
+            border-radius: 6px; 
+            display: flex; 
+            flex-direction: column; 
+            overflow: hidden; 
+            min-height: 0; 
+            min-width: 0; 
+        }
+        .toolbar-btn { 
+            background: #111; 
+            border: 1px solid #333; 
+            padding: 3px 10px; 
+            font-size: 0.72rem; 
+            font-weight: bold; 
+            border-radius: 4px; 
+            cursor: pointer; 
+            transition: all 0.15s; 
+            color: #aaa; 
+            user-select: none; 
+        }
+        .toolbar-btn:hover { 
+            background: #00a2ff; 
+            color: #000; 
+            border-color: #00a2ff; 
+            box-shadow: 0 0 8px rgba(0,162,255,0.3); 
+        }
+        
+        .splitter-v, .splitter-h { 
+            background: #111; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            z-index: 10; 
+        }
+        .splitter-v { width: 8px; cursor: col-resize; }
+        .splitter-h { height: 8px; cursor: row-resize; }
+        .splitter-v:hover, .splitter-h:hover { background: #00a2ff; }
+
+        .editor-container { 
+            position: relative; 
+            flex: 1; 
+            display: flex; 
+            min-height: 0; 
+            background: #030303; 
+            border: 1px solid #1a1a2e; 
+            border-radius: 4px; 
+            overflow: hidden; 
+        }
+        
+        .code-style { 
+            position: absolute; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%;
+            font-family: 'Consolas', 'Courier New', monospace !important; 
+            font-size: 13.0px !important; 
+            line-height: 1.5 !important; 
+            letter-spacing: 0.02em !important;  
+            padding: 12px !important; 
+            margin: 0 !important;
+            white-space: pre-wrap !important; 
+            word-wrap: break-word !important;
+            border: none !important; 
+            tab-size: 4; 
+            overflow-y: auto !important; 
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        #editor-input { 
+            background: transparent; 
+            color: transparent; 
+            caret-color: #00a2ff; 
+            resize: none; 
+            outline: none; 
+            z-index: 2; 
+        }
+        #editor-input::selection { 
+            background: rgba(0, 162, 255, 0.25); 
+            color: transparent; 
+        }
+        #editor-highlight { 
+            background: transparent; 
+            color: #abb2bf; 
+            z-index: 1; 
+            pointer-events: none; 
+        }
+
+        :root {
+            --color-hl-sys: #4ade80;
+            --color-hl-tag: #f472b6;
+            --color-hl-string: #fde047;
+            --color-hl-key: #38bdf8;
+            --color-hl-bracket: #fb923c;
+        }
+
+        .hl-sys { color: var(--color-hl-sys); font-weight: bold; }       
+        .hl-tag { color: var(--color-hl-tag); font-weight: bold; }       
+        .hl-string { color: var(--color-hl-string); }                        
+        .hl-key { color: var(--color-hl-key); font-weight: 500; }        
+        .hl-bracket { color: var(--color-hl-bracket); }                      
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col overflow-hidden">
+
+    <!-- TOP LINE APP MENU HEADER BAR -->
+    <div class="h-10 border-b border-zinc-800 bg-[#070707] flex items-center px-4 text-xs justify-between shrink-0 select-none">
+        <div class="flex items-center gap-4">
+            <span class="font-bold text-white text-sm tracking-wider mr-1 font-mono">iatp://IaOS.WB</span>
+            
+            <!-- MASTER CONTROLLER DROPDOWN: DISCOVERS ./menus/*.mcfg FILES -->
+            <div class="flex items-center gap-1.5 bg-[#141414] border border-zinc-800 rounded px-2 py-0.5 shadow-inner">
+                <span class="text-zinc-500 font-mono text-[10px] uppercase tracking-wider">MenuSelect:</span>
+                <select id="mcfg-selector" onchange="swapActiveMcfg()" class="bg-transparent text-amber-400 font-bold outline-none cursor-pointer text-xs border-none font-mono max-w-[180px]"></select>
+            </div>
+            
+            <div id="mcfg-runtime-menus" class="flex gap-1 text-zinc-400 font-bold tracking-wide relative pl-2 border-l border-zinc-800"></div>
+        </div>
+        <div class="flex items-center gap-3">
+            <button id="layout-mode-btn" onclick="toggleLayoutMode()" class="toolbar-btn text-[10px] text-amber-400 border-amber-700/50 font-mono">Mode: 4-Pane</button>
+            <span class="text-zinc-500 text-right text-[11px] font-mono">System.Active</span>
+        </div>
+    </div>
+
+    <div id="split-container" class="flex-1 flex flex-row overflow-hidden p-1 gap-1 bg-black min-h-0">
+        <div id="left-col" class="flex flex-col overflow-hidden min-w-0" style="flex-basis: 50%;">
+            <div id="pane-top-left" class="pane flex-1 m-0.5 relative min-h-0" style="flex-basis: 50%;">
+                
+                <!-- INTENT COMPOSER HEADER VIEW -->
+                <div class="h-9 border-b border-zinc-800 bg-[#121212] flex items-center justify-between px-3 shrink-0">
+                    <span class="font-bold text-[#00a2ff] text-xs font-mono">EdIAML: Intent Composer Matrix</span>
+                    
+                    <div class="flex items-center gap-1.5 bg-black/40 px-2 py-0.5 rounded border border-zinc-800/60">
+                        <span class="text-zinc-500 font-mono text-[10px] tracking-tight">Model:</span>
+                        <select id="model-selector" class="bg-black text-cyan-400 border border-zinc-800 px-1.5 py-0.5 rounded text-[11px] outline-none cursor-pointer font-mono max-w-[160px]"></select>
+                    </div>
+                </div>
+                
+                <div class="h-8 border-b border-zinc-900 bg-black flex items-center px-2 gap-1.5 shrink-0">
+                    <button class="toolbar-btn text-[10px] text-cyan-400 border-cyan-800/40" onclick="injectBoilerplate()">[Doc Structure]</button>
+                    <div class="w-px h-4 bg-zinc-800 mx-0.5"></div>
+                    <button class="toolbar-btn text-[10px] py-0.5 px-2" onclick="wrapText(':Ia.Inst.', ':eIa.Inst.')">Inst</button>
+                    <button class="toolbar-btn text-[10px] py-0.5 px-2" onclick="wrapText(':Ia.Inq.', ':eIa.Inq.')">Inq</button>
+                    <button class="toolbar-btn text-[10px] py-0.5 px-2" onclick="wrapText(':Ia.Cont.', ':eIa.Cont.')">Cont</button>
+                    
+                    <div class="w-px h-4 bg-zinc-800 mx-0.5"></div>
+                    <button id="epar-toggle-btn" class="toolbar-btn text-[10px] text-amber-500 border-amber-900/40" onclick="toggleEparState()">ePar: ON</button>
+                    <button class="toolbar-btn text-[9px] text-emerald-400 border-emerald-900/40" onclick="parseEditorInPlace()">[ePar In-Place]</button>
+                    
+                    <div class="w-px h-4 bg-zinc-800 mx-0.5"></div>
+                    <button id="theme-cycler-btn" class="toolbar-btn text-[10px] py-0.5 px-2 ml-auto" onclick="cycleWorkspaceTheme()">Ocean</button>
+                </div>
+
+                <div class="flex-1 p-2 flex flex-col bg-black min-h-0">
+                    <div class="editor-container">
+                        <pre id="editor-highlight" class="code-style" aria-hidden="true"></pre>
+                        <textarea id="editor-input" class="code-style" placeholder="Draft input structure here... (Ctrl+Enter to route packet)" spellcheck="false" autocomplete="off" onscroll="syncScroll()" oninput="syncEditor()"></textarea>
+                    </div>
+                    <div class="flex justify-between items-center mt-2 shrink-0">
+                        <span class="text-[10px] text-zinc-500 font-mono">Press Ctrl+Enter to dispatch</span>
+                        <button onclick="executeInput()" class="toolbar-btn border-blue-500/30 text-[#00a2ff]">Send Packet</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="h1-splitter" class="splitter-h shrink-0"><div class="w-8 h-1 bg-zinc-700 rounded-full"></div></div>
+
+            <div id="pane-bottom-left" class="pane flex-1 m-0.5 relative min-h-0" style="flex-basis: 50%;">
+                <div class="h-9 border-b border-zinc-800 bg-[#121212] flex items-center justify-between px-3 shrink-0">
+                    <div class="flex items-center gap-2 overflow-x-auto mr-2">
+                        <span class="font-bold text-zinc-400 text-xs whitespace-nowrap font-mono">Human Stream (eHum)</span>
+                        <span class="text-zinc-700 font-mono text-[11px] px-0.5">|</span>
+                        <span class="text-zinc-500 font-mono text-[10px] uppercase tracking-wider whitespace-nowrap">Learning:</span>
+                        <select id="archive-selector" onchange="switchArchiveFile()" class="bg-black text-amber-400 border border-zinc-800 px-1.5 py-0.5 rounded text-[11px] outline-none cursor-pointer max-w-[190px] font-mono"></select>
+                    </div>
+                    <button onclick="document.getElementById('output-history').innerText = ''" class="toolbar-btn text-[10px] py-0.5 shrink-0">Clear</button>
+                </div>
+                <div id="output-history" class="flex-1 overflow-y-auto p-3 text-xs whitespace-pre-wrap leading-relaxed bg-black text-blue-400 font-mono" spellcheck="false">System tracking live hardware buses...</div>
+            </div>
+        </div>
+
+        <div id="v-splitter" class="splitter-v shrink-0"><div class="w-1 h-8 bg-zinc-700 rounded-full"></div></div>
+
+        <div id="right-col" class="flex flex-col overflow-hidden min-w-0" style="flex-basis: 50%;">
+            <div id="pane-top-right" class="pane flex-1 m-0.5 relative min-h-0" style="flex-basis: 50%;">
+                <div class="h-9 border-b border-zinc-800 bg-[#121212] flex items-center justify-between px-3 shrink-0">
+                    <span class="font-bold text-emerald-400 text-xs font-mono">Canvas Viewer (System Output)</span>
+                    
+                    <!-- COMPANION LOGO LOADED DYNAMICALLY FROM ./icons/icon-Long.ico VIA RUST -->
+                    <div id="canvas-icon-container" class="flex items-center gap-1.5 opacity-90 hover:opacity-100 transition-opacity">
+                        <img src="" id="canvas-logo-icon" class="h-[142px] w-[172px] hidden object-contain select-none rounded" alt="IaMLCase Logo" />
+                        <span id="canvas-logo-fallback" class="text-[10px] text-zinc-500 font-mono tracking-widest uppercase">IaMLCase</span>
+                    </div>
+                </div>
+                <div id="canvas-output" class="flex-1 overflow-y-auto p-4 text-xs text-emerald-400 whitespace-pre-wrap bg-black leading-relaxed font-mono" spellcheck="false"></div>
+            </div>
+
+            <div id="h2-splitter" class="splitter-h shrink-0"><div class="w-8 h-1 bg-zinc-700 rounded-full"></div></div>
+
+            <div id="pane-bottom-right" class="pane flex-1 m-0.5 relative min-h-0" style="flex-basis: 50%;">
+                <div class="h-9 border-b border-zinc-800 bg-[#121212] flex items-center justify-between px-3 shrink-0">
+                    <span class="font-bold text-cyan-400 text-xs font-mono">ZorroV Diagnostics (eCon)</span>
+                </div>
+                <div class="flex-1 p-3 text-xs bg-black text-cyan-400 flex flex-col min-h-0">
+                    <div class="flex justify-between items-end border-b border-zinc-900 pb-1 shrink-0 font-mono">
+                        <span>ZORROV BUS: <span id="ram-bus-status" class="text-[#00a2ff] font-bold">READY (0x0)</span></span>
+                        <span class="text-[10px] text-zinc-500">ENVyRAM MATRIX</span>
+                    </div>
+                    <div id="ram-allocations" class="flex-1 overflow-y-auto whitespace-pre text-[11px] text-[#00ffcc]/80 pt-1 font-mono" spellcheck="false"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { invoke } = window.__TAURI__.tauri;
+
+        const inputBox = document.getElementById('editor-input');
+        const highlightBox = document.getElementById('editor-highlight');
+        const historyBox = document.getElementById('output-history');
+        const modelSelector = document.getElementById('model-selector');
+        const archiveSelector = document.getElementById('archive-selector');
+        const mcfgSelector = document.getElementById('mcfg-selector');
+        const canvasBox = document.getElementById('canvas-output');
+        const ramBox = document.getElementById('ram-allocations');
+        const busStatus = document.getElementById('ram-bus-status');
+
+        let eParEnabled = true;
+        let chatFocusMode = false;
+
+        function escapeHtml(text) {
+            return text
+                .replace(/&/g, '\x26amp;')
+                .replace(/</g, '\x26lt;')
+                .replace(/>/g, '\x26gt;');
+        }
+
+        function syncEditor() {
+            let text = inputBox.value;
+            if (text[text.length - 1] === "\n") text += " ";
+            let html = escapeHtml(text);
+
+            html = html.replace(
+                /("[^"\n]*")|(::[a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)*\.)|(:(?!:)(?:e)?[a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)*\.)|\b([a-zA-Z0-9_]+:)|([\[\]])/g,
+                (match, str, sysTag, tag, key, bracket) => {
+                    if (str) return `<span class="hl-string">${str}</span>`;
+                    if (sysTag) return `<span class="hl-sys">${sysTag}</span>`;
+                    if (tag) return `<span class="hl-tag">${tag}</span>`;
+                    if (key) return `<span class="hl-key">${key}</span>`;
+                    if (bracket) return `<span class="hl-bracket">${bracket}</span>`;
+                    return match;
+                }
+            );
+
+            highlightBox.innerHTML = html;
+        }
+
+        function syncScroll() {
+            highlightBox.scrollTop = inputBox.scrollTop;
+            highlightBox.scrollLeft = inputBox.scrollLeft;
+        }
+
+        function wrapText(open, close) {
+            const start = inputBox.selectionStart, end = inputBox.selectionEnd;
+            const text = inputBox.value;
+            inputBox.value = text.substring(0, start) + `${open}\n  ${text.substring(start, end)}\n${close}` + text.substring(end);
+            syncEditor(); inputBox.focus();
+        }
+
+        function injectBoilerplate() {
+            inputBox.value = `::System.Context.\n  :IaML.Doc.Head.\n    Title: "Sovereign Intent Packet"\n    Configuration: [Precision: High, Mode: Operating]\n  :eIaML.Doc.Head.\n\n  :IaML.Doc.Body.\n    :Ia.Inst.\n      \n    :eIa.Inst.\n  :eIaML.Doc.Body.\n:eSystem.Context.`;
+            syncEditor(); inputBox.focus();
+            inputBox.selectionStart = inputBox.selectionEnd = 178;
+        }
+
+        function toggleLayoutMode() {
+            chatFocusMode = !chatFocusMode;
+            const btn = document.getElementById('layout-mode-btn');
+            const bottomRight = document.getElementById('pane-bottom-right');
+            const h2 = document.getElementById('h2-splitter');
+            const topLeft = document.getElementById('pane-top-left');
+            const bottomLeft = document.getElementById('pane-bottom-left');
+
+            if (chatFocusMode) {
+                btn.innerText = "Mode: Chat Focus";
+                bottomRight.style.display = "none";
+                h2.style.display = "none";
+                topLeft.style.flexBasis = "28%";
+                bottomLeft.style.flexBasis = "72%";
+            } else {
+                btn.innerText = "Mode: 4-Pane";
+                bottomRight.style.display = "flex";
+                h2.style.display = "flex";
+                topLeft.style.flexBasis = "50%";
+                bottomLeft.style.flexBasis = "50%";
+            }
+        }
+
+        const themes = [
+            { name: "Ocean", sys: "#00a2ff", tag: "#e2e8f0", string: "#fde047", key: "#38bdf8", bracket: "#fb923c" },
+            { name: "Amethyst", sys: "#a855f7", tag: "#c084fc", string: "#f472b6", key: "#e9d5ff", bracket: "#fb7185" },
+            { name: "Cyber", sys: "#ef4444", tag: "#f87171", string: "#fca5a5", key: "#94a3b8", bracket: "#f8fafc" },
+            { name: "Amber", sys: "#f59e0b", tag: "#fbbf24", string: "#fef08a", key: "#cbd5e1", bracket: "#f97316" },
+            { name: "Mono", sys: "#ffffff", tag: "#94a3b8", string: "#e2e8f0", key: "#cbd5e1", bracket: "#64748b" }
+        ];
+        let currentThemeIndex = 0;
+
+        function cycleWorkspaceTheme() {
+            currentThemeIndex = (currentThemeIndex + 1) % themes.length;
+            const active = themes[currentThemeIndex];
+            document.documentElement.style.setProperty('--color-hl-sys', active.sys);
+            document.documentElement.style.setProperty('--color-hl-tag', active.tag);
+            document.documentElement.style.setProperty('--color-hl-string', active.string);
+            document.documentElement.style.setProperty('--color-hl-key', active.key);
+            document.documentElement.style.setProperty('--color-hl-bracket', active.bracket);
+            document.getElementById('theme-cycler-btn').innerText = active.name;
+            ramBox.innerText += `\n[THEME SWAP] Loaded visual profile: ${active.name}`;
+            ramBox.scrollTop = ramBox.scrollHeight;
+        }
+
+        function toggleEparState() {
+            eParEnabled = !eParEnabled;
+            const btn = document.getElementById('epar-toggle-btn');
+            btn.innerText = eParEnabled ? "ePar: ON" : "ePar: OFF";
+            btn.className = eParEnabled
+                ? "toolbar-btn text-[10px] text-amber-500 border-amber-900/40"
+                : "toolbar-btn text-[10px] text-zinc-500 border-zinc-800";
+        }
+
+        async function parseEditorInPlace() {
+            const rawVal = inputBox.value.trim();
+            if (!rawVal) return;
+            const parsed = await invoke('run_epar', {
+                rawInput: rawVal,
+                targetModel: modelSelector.value
+            });
+            inputBox.value = parsed;
+            syncEditor();
+            ramBox.innerText += `\n[ePar RUST CORE] Segmented into :Ia.Inst. / :Ia.Inq. / :Ia.Cont. units.`;
+            ramBox.scrollTop = ramBox.scrollHeight;
+        }
+
+        function expandMenuTemplate(rawTemplate) {
+            const start = inputBox.selectionStart;
+            const end = inputBox.selectionEnd;
+            const selectedText = inputBox.value.substring(start, end);
+
+            let expanded = rawTemplate
+                .replace(/\{\{SELECTION\}\}/g, selectedText)
+                .replace(/\{\{ACTIVE_MODEL\}\}/g, modelSelector.value || "local-llm");
+
+            const cursorMarker = "{{CURSOR}}";
+            const markerIdx = expanded.indexOf(cursorMarker);
+            if (markerIdx !== -1) {
+                expanded = expanded.replace(cursorMarker, "");
+            }
+
+            const newText = inputBox.value.substring(0, start) + expanded + inputBox.value.substring(end);
+            inputBox.value = newText;
+            syncEditor();
+            inputBox.focus();
+
+            const caretPos = markerIdx !== -1 ? start + markerIdx : start + expanded.length;
+            inputBox.setSelectionRange(caretPos, caretPos);
+        }
+
+        async function dispatchMenuAction(type, value) {
+            ramBox.innerText += `\n[MCFG INTERCEPT] Dispatching [:${type}.]`;
+            ramBox.scrollTop = ramBox.scrollHeight;
+
+            if (type === "TextInsert") {
+                expandMenuTemplate(value);
+            }
+            else if (type === "RunPrompt") {
+                expandMenuTemplate(value);
+                await executeInput();
+            }
+            else if (type === "System.Shell") {
+                busStatus.textContent = "BUS_BUSY (0x1)";
+                try {
+                    const res = await invoke('execute_system_shell', { cmdStr: value });
+                    canvasBox.innerText = `[SHELL EXEC OK]\n${res}`;
+                } catch (err) { canvasBox.innerText = `[SHELL EXEC ERROR]\n${err}`; }
+                busStatus.textContent = "READY (0x0)";
+            }
+            else if (type === "Zorro.Hotplug" || type === "ZorroV.Hotplug") {
+                busStatus.textContent = "BUS_BUSY (0x1)";
+                try {
+                    const res = await invoke('execute_zorro_hotplug', { targetPath: value });
+                    ramBox.innerText += `\n${res}`;
+                } catch (err) { ramBox.innerText += `\n[ZORROV CRITICAL] ${err}`; }
+                ramBox.scrollTop = ramBox.scrollHeight;
+                busStatus.textContent = "READY (0x0)";
+            }
+            else if (type === "ZorroV.MCP") {
+                busStatus.textContent = "BUS_BUSY (0x1)";
+                try {
+                    const [binPath, rpcPayload] = value.split('|');
+                    const res = await invoke('execute_zorrov_mcp', {
+                        binaryPath: (binPath || '').trim(),
+                        jsonRpcLine: (rpcPayload || '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}').trim()
+                    });
+                    canvasBox.innerText = res;
+                } catch (err) { canvasBox.innerText = `[ZORROV MCP ERROR]\n${err}`; }
+                busStatus.textContent = "READY (0x0)";
+            }
+            else if (type === "AiOS.ModelSwap" || type === "Ia.ModelSwap") {
+                modelSelector.value = value;
+                historyBox.innerText += `\n[Core System Engine] Model context reassigned -> ${value}`;
+            }
+        }
+
+        async function swapActiveMcfg() {
+            try {
+                const activeMcfg = mcfgSelector.value;
+                if (!activeMcfg) return;
+
+                const menus = await invoke('load_menu_config', { filename: activeMcfg });
+                const container = document.getElementById('mcfg-runtime-menus');
+                
+                container.innerHTML = menus.map(menu => {
+                    const itemsHtml = menu.items.map(item => {
+                        const shortcutHtml = item.shortcut ? `<span class="text-zinc-600 font-sans text-[10px] ml-auto pl-4">${item.shortcut}</span>` : '';
+                        const safeVal = btoa(unescape(encodeURIComponent(item.action_value)));
+                        return `<div class="px-3 py-1.5 hover:bg-[#00a2ff] hover:text-black cursor-pointer transition-all font-mono text-[11px] flex items-center" 
+                                     onclick="dispatchMenuAction('${item.action_type}', decodeURIComponent(escape(atob('${safeVal}'))))">
+                                    <span>${item.label}</span>${shortcutHtml}
+                                </div>`;
+                    }).join('');
+
+                    return `<div class="relative group">
+                                <button class="px-2 py-1 hover:bg-[#111] hover:text-white rounded transition-all flex items-center gap-1">${menu.name} <span class="text-[8px] text-zinc-600">▼</span></button>
+                                <div class="hidden group-hover:block absolute top-full left-0 bg-[#0d0d0d] border border-zinc-800 rounded mt-0.5 py-1 min-w-[200px] shadow-2xl z-50">${itemsHtml}</div>
+                            </div>`;
+                }).join('');
+                
+                ramBox.innerText += `\n[MCFG SWAP] Ingested menu profile: ${activeMcfg}`;
+                ramBox.scrollTop = ramBox.scrollHeight;
+            } catch (err) {
+                historyBox.innerText += `\nMCFG LOAD FAILURE: ${err}`;
+            }
+        }
+
+        async function initializeWorkbench() {
+            try {
+                const defaultTheme = themes[0];
+                document.documentElement.style.setProperty('--color-hl-sys', defaultTheme.sys);
+                document.documentElement.style.setProperty('--color-hl-tag', defaultTheme.tag);
+                document.documentElement.style.setProperty('--color-hl-string', defaultTheme.string);
+                document.documentElement.style.setProperty('--color-hl-key', defaultTheme.key);
+                document.documentElement.style.setProperty('--color-hl-bracket', defaultTheme.bracket);
+
+                const mcfgFiles = await invoke('list_mcfg_files');
+                mcfgSelector.innerHTML = mcfgFiles.map(f => `<option value="${f}">${f.replace('.mcfg', '')}</option>`).join('');
+                await swapActiveMcfg();
+
+                const models = await invoke('scan_cargo');
+                modelSelector.innerHTML = models.map(m => `<option value="${m}">${m}</option>`).join('');
+                
+                const logs = await invoke('scan_learning_files');
+                archiveSelector.innerHTML = logs.map(l => {
+                    const cleanName = l.replace(/^.*[\\\/]/, ''); 
+                    return `<option value="${l}">${cleanName}</option>`;
+                }).join('');
+                await switchArchiveFile();
+                
+                try {
+                    const base64Icon = await invoke('get_system_icon');
+                    const imgEl = document.getElementById('canvas-logo-icon');
+                    const fallbackEl = document.getElementById('canvas-logo-fallback');
+                    if (imgEl && base64Icon) {
+                        imgEl.src = base64Icon;
+                        imgEl.classList.remove('hidden');
+                        if (fallbackEl) fallbackEl.classList.add('hidden');
+                    }
+                } catch (_) {
+                    console.log("[SYSTEM ICON] Relative ./icons/icon-Long.ico not present; showing text fallback.");
+                }
+
+                historyBox.innerText += "\n[ENVyRAM CORE] Active environment initialization loop complete.";
+            } catch (err) {
+                historyBox.innerText += `\nIPC BRIDGE FAILURE: ${err}`;
+            }
+        }
+
+        async function switchArchiveFile() {
+            try {
+                if (!archiveSelector.value) return;
+                historyBox.innerText = await invoke('load_archive_content', { filename: archiveSelector.value });
+                historyBox.scrollTop = historyBox.scrollHeight;
+            } catch (err) { historyBox.innerText = `ERR: ${err}`; }
+        }
+
+        async function executeInput() {
+            const rawVal = inputBox.value.trim();
+            if (!rawVal) return;
+            inputBox.value = ''; syncEditor();
+            
+            const activeModel = modelSelector.value;
+            const activeArchive = archiveSelector.value;
+            
+            const payloadPacket = eParEnabled
+                ? await invoke('run_epar', { rawInput: rawVal, targetModel: activeModel })
+                : rawVal;
+            
+            if (eParEnabled) {
+                const parsedBlock = document.createElement('div');
+                parsedBlock.className = "border-b border-zinc-800 pb-4 mb-4 font-mono text-[11.5px]";
+                parsedBlock.innerHTML = `
+                    <div class="text-amber-400 font-bold mb-1">[ePar RUST PIPELINE] -> Segmented Thought-Units:</div>
+                    <pre class="bg-[#030303] text-cyan-400 p-2.5 rounded border border-zinc-900 whitespace-pre-wrap overflow-x-auto leading-relaxed">${escapeHtml(payloadPacket)}</pre>
+                `;
+                canvasBox.appendChild(parsedBlock);
+                canvasBox.scrollTop = canvasBox.scrollHeight;
+            }
+
+            const tracerItem = document.createElement('div');
+            tracerItem.className = "text-[#00a2ff] border-b border-zinc-900 pb-1 mb-2 font-mono text-[11px]";
+            tracerItem.innerHTML = `<strong>[ePar]</strong> Dispatched packet to: <span class="text-cyan-400">${activeModel}</span>`;
+            historyBox.appendChild(tracerItem);
+            historyBox.scrollTop = historyBox.scrollHeight;
+
+            busStatus.textContent = "BUS_BUSY (0x1)";
+            try {
+                const result = await invoke('pipe_stream', { 
+                    prompt: payloadPacket, 
+                    activeModel: activeModel, 
+                    activeArchive: activeArchive 
+                });
+                await switchArchiveFile();
+                
+                const responseBlock = document.createElement('div');
+                responseBlock.className = "font-mono text-[11.5px] mt-2 mb-4";
+                responseBlock.innerHTML = `
+                    <div class="text-emerald-400 font-bold mb-1">[Sovereign Response Matrix] -> Output Sensed:</div>
+                    <div class="bg-black/60 text-emerald-400 p-2.5 rounded border border-zinc-900/60 whitespace-pre-wrap leading-relaxed">${escapeHtml(result)}</div>
+                `;
+                canvasBox.appendChild(responseBlock);
+                canvasBox.scrollTop = canvasBox.scrollHeight;
+                
+                busStatus.textContent = "READY (0x0)";
+            } catch (err) {
+                busStatus.textContent = "BUS_ERROR (0x7F)";
+                const errorBlock = document.createElement('div');
+                errorBlock.className = "text-red-500 font-bold mt-2 font-mono text-[11.5px]";
+                errorBlock.innerHTML = `<div class="mb-1">[EXECUTION EXCEPTION]:</div><pre class="bg-red-950/20 p-2 rounded border border-red-900/40 whitespace-pre-wrap">${escapeHtml(String(err))}</pre>`;
+                canvasBox.appendChild(errorBlock);
+                canvasBox.scrollTop = canvasBox.scrollHeight;
+            }
+        }
+
+        inputBox.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); executeInput(); }
+        });
+
+        const splitContainer = document.getElementById('split-container');
+        const leftCol = document.getElementById('left-col'), rightCol = document.getElementById('right-col');
+        const paneTopLeft = document.getElementById('pane-top-left'), paneBottomLeft = document.getElementById('pane-bottom-left');
+        const paneTopRight = document.getElementById('pane-top-right'), paneBottomRight = document.getElementById('pane-bottom-right');
+        
+        let isV = false, isH1 = false, isH2 = false;
+        document.getElementById('v-splitter').addEventListener('mousedown', () => isV = true);
+        document.getElementById('h1-splitter').addEventListener('mousedown', () => isH1 = true);
+        document.getElementById('h2-splitter').addEventListener('mousedown', () => isH2 = true);
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isV && !isH1 && !isH2) return;
+            const rect = splitContainer.getBoundingClientRect();
+            if (isV) {
+                let r = Math.max(0.2, Math.min(0.8, (e.clientX - rect.left) / rect.width));
+                leftCol.style.flexBasis = `${r * 100}%`; rightCol.style.flexBasis = `${(1 - r) * 100}%`;
+            } else if (isH1) {
+                const h = leftCol.getBoundingClientRect();
+                let r = Math.max(0.2, Math.min(0.8, (e.clientY - h.top) / h.height));
+                paneTopLeft.style.flexBasis = `${r * 100}%`; paneBottomLeft.style.flexBasis = `${(1 - r) * 100}%`;
+            } else if (isH2) {
+                const h = rightCol.getBoundingClientRect();
+                let r = Math.max(0.2, Math.min(0.8, (e.clientY - h.top) / h.height));
+                paneTopRight.style.flexBasis = `${r * 100}%`; paneBottomRight.style.flexBasis = `${(1 - r) * 100}%`;
+            }
+        });
+        window.addEventListener('mouseup', () => isV = isH1 = isH2 = false);
+        
+        window.onload = function() {
+            initializeWorkbench();
+            ramBox.innerText = `[SYS_BOOT] ZORROV architecture active.\n[ENVyRAM] Pool monitored.\n[MONITOR] Scanning live configuration metrics...`;
+        };
+    </script>
+</body>
+</html>

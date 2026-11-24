@@ -1,0 +1,31 @@
+﻿IaOS.Workbench Software License (Evaluation & Commercial Terms)
+Copyright (c) 2026 Andrew Barker (iatp-iaml). All Rights Reserved.
+
+1. DEFINITIONS
+   "Software" refers to the IaOS.Workbench desktop application, user interface
+   (src/), Tauri host runtime (src-tauri/), ZorroV execution bridge, Dodo Guard
+   path isolation layer, curated .mcfg workflow profiles (menus/), and any
+   compiled binaries (including IaOS.Workbench.exe), excluding those directories
+   expressly designated as Open Components in the root LICENSE file.
+
+2. PERMITTED FREE USE (INDIVIDUAL, RESEARCH & IETF INTEROPERABILITY)
+   You are granted a non-exclusive, non-transferable, royalty-free license to
+   install, run, and inspect the Software on machines you own or control solely
+   for:
+     (a) Personal, educational, or academic research;
+     (b) Evaluating, testing, and verifying interoperability with the IATP/1.0
+         and IaML specifications (including IETF working group review).
+
+3. COMMERCIAL RESTRICTIONS
+   Without a separate written Commercial License Agreement from the copyright
+   holder, you may NOT:
+     (a) Redistribute, sublicense, sell, rent, lease, or white-label the
+         Software or any modified version thereof;
+     (b) Use the Software in production across an organization, enterprise, or
+         government agency (more than one evaluation seat per organization);
+     (c) Offer the Software, its UI, or its ZorroV/Dodo Guard runtime as a
+         hosted service, managed API, or commercial SaaS product.
+
+4. RESERVATION OF RIGHTS & DISCLAIMER
+   All rights not expressly granted herein are reserved. THE SOFTWARE IS
+   PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.

@@ -1,0 +1,12 @@
+[package]
+name = "iatp-registry"
+version = "0.1.0"
+edition = "2021"
+description = "Sovereign Namespace Registry Gatekeeper & PR Validator for iatp://"
+
+[[bin]]
+name = "iatp-registry-check"
+path = "src/bin/check.rs"
+
+[dependencies]
+iaml-core = { path = "../iaml-core" }

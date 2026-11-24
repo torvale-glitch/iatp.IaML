@@ -1,0 +1,10 @@
+[package]
+name = "iatp-transport"
+version = "0.1.0"
+edition = "2021"
+description = "Phase 2 Burst Frame wire transport, Dodo Guard, and port 57027 listener for IATP"
+
+[dependencies]
+iaml-core = { path = "../iaml-core" }
+socket2 = "0.5"
+tokio = { version = "1", features = ["net", "io-util", "rt-multi-thread", "macros", "sync", "time"] }
