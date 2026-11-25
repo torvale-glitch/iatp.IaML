@@ -2,7 +2,50 @@ use crate::codec::{decode_mcp_request, Mcp2026Request, ServerCapabilities};
 use crate::mrtr::Mcp2026Outcome;
 use iaml_core::LaneSpan;
 use iatp_transport::{AutoHandler, AutoRouter, BoxFuture};
+use std::io::Write;
+use std::path::Path;
+use std::process::{Command, Stdio};
 use std::sync::Arc;
+
+/// Executes a line-oriented JSON-RPC 2.0 `stdio` MCP binary (such as `mcp_echo.exe`)
+/// with a `.mcfg` payload and returns the trimmed `stdout` response.
+pub fn run_stdio_jsonrpc(executable: &Path, raw_payload: &str) -> Result<String, String> {
+    let json_line = crate::codec::normalize_jsonrpc_payload(raw_payload)?;
+
+    let mut child = Command::new(executable)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("Failed to spawn [{}]: {}", executable.display(), e))?;
+
+    if let Some(mut stdin) = child.stdin.take() {
+        writeln!(stdin, "{}", json_line)
+            .map_err(|e| format!("Failed writing JSON-RPC line to stdin: {}", e))?;
+    }
+
+    let output = child
+        .wait_with_output()
+        .map_err(|e| format!("Failed waiting on [{}]: {}", executable.display(), e))?;
+
+    let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
+    let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+
+    if !output.status.success() {
+        return Err(format!(
+            "[{}] exited with status {}. stderr: {}",
+            executable.display(),
+            output.status,
+            stderr
+        ));
+    }
+
+    if stderr.is_empty() {
+        Ok(stdout)
+    } else {
+        Ok(format!("{}\n[STDERR]: {}", stdout, stderr))
+    }
+}
 
 /// Trait implemented by any MCP 2026-07-28 tool/resource provider
 pub trait Mcp2026Provider: Send + Sync + 'static {

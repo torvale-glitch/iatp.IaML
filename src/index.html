@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -74,43 +74,40 @@
             overflow: hidden; 
         }
         
-        .code-style { 
-            position: absolute; 
-            top: 0; 
-            left: 0; 
-            width: 100%; 
+                                        .code-style {
+            position: relative;
+            width: 100%;
             height: 100%;
-            font-family: 'Consolas', 'Courier New', monospace !important; 
-            font-size: 13.0px !important; 
-            line-height: 1.5 !important; 
-            letter-spacing: 0.02em !important;  
-            padding: 12px !important; 
+            font-family: Consolas, "Courier New", monospace !important;
+            font-size: 13px !important;
+            line-height: 20px !important;
+            letter-spacing: 0px !important;
+            word-spacing: 0px !important;
+            font-kerning: none !important;
+            font-variant-ligatures: none !important;
+            padding: 10px 12px 40px 12px !important;
             margin: 0 !important;
-            white-space: pre-wrap !important; 
+            white-space: pre-wrap !important;
+            overflow-wrap: break-word !important;
             word-wrap: break-word !important;
-            border: none !important; 
-            tab-size: 4; 
-            overflow-y: auto !important; 
+            border: none !important;
+            tab-size: 4;
             -webkit-font-smoothing: antialiased;
         }
-        
-        #editor-input { 
-            background: transparent; 
-            color: transparent; 
-            caret-color: #00a2ff; 
-            resize: none; 
-            outline: none; 
-            z-index: 2; 
+
+        #editor-input {
+            background: #030303;
+            color: #e5e7eb;
+            caret-color: #00a2ff;
+            resize: none;
+            outline: none;
+            vertical-align: top;
+            overflow-y: auto !important;
+            overflow-x: hidden !important;
         }
-        #editor-input::selection { 
-            background: rgba(0, 162, 255, 0.25); 
-            color: transparent; 
-        }
-        #editor-highlight { 
-            background: transparent; 
-            color: #abb2bf; 
-            z-index: 1; 
-            pointer-events: none; 
+        #editor-input::selection {
+            background: rgba(0, 162, 255, 0.35);
+            color: #ffffff;
         }
 
         :root {
@@ -125,7 +122,24 @@
         .hl-tag { color: var(--color-hl-tag); font-weight: bold; }       
         .hl-string { color: var(--color-hl-string); }                        
         .hl-key { color: var(--color-hl-key); font-weight: 500; }        
-        .hl-bracket { color: var(--color-hl-bracket); }                      
+        .hl-bracket { color: var(--color-hl-bracket); }  
+
+        #ram-allocations,
+        #output-history,
+        #canvas-output {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+        .diagnostics-panel,
+        .zorrov-diagnostics,
+         pre {
+         white-space: pre-wrap;      /* preserves newlines while wrapping long lines */
+         overflow-wrap: anywhere;    /* breaks long JSON strings/paths instead of clipping */
+         word-break: break-word;
+}
+                    
     </style>
 </head>
 <body class="h-screen w-screen flex flex-col overflow-hidden">
@@ -180,8 +194,7 @@
 
                 <div class="flex-1 p-2 flex flex-col bg-black min-h-0">
                     <div class="editor-container">
-                        <pre id="editor-highlight" class="code-style" aria-hidden="true"></pre>
-                        <textarea id="editor-input" class="code-style" placeholder="Draft input structure here... (Ctrl+Enter to route packet)" spellcheck="false" autocomplete="off" onscroll="syncScroll()" oninput="syncEditor()"></textarea>
+                        <textarea id="editor-input" class="code-style" placeholder="Draft input structure here... (Ctrl+Enter to route packet)" spellcheck="false" autocomplete="off"></textarea>
                     </div>
                     <div class="flex justify-between items-center mt-2 shrink-0">
                         <span class="text-[10px] text-zinc-500 font-mono">Press Ctrl+Enter to dispatch</span>
@@ -243,7 +256,6 @@
         const { invoke } = window.__TAURI__.tauri;
 
         const inputBox = document.getElementById('editor-input');
-        const highlightBox = document.getElementById('editor-highlight');
         const historyBox = document.getElementById('output-history');
         const modelSelector = document.getElementById('model-selector');
         const archiveSelector = document.getElementById('archive-selector');
@@ -262,30 +274,9 @@
                 .replace(/>/g, '\x26gt;');
         }
 
-        function syncEditor() {
-            let text = inputBox.value;
-            if (text[text.length - 1] === "\n") text += " ";
-            let html = escapeHtml(text);
+                        function syncEditor() {}
 
-            html = html.replace(
-                /("[^"\n]*")|(::[a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)*\.)|(:(?!:)(?:e)?[a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)*\.)|\b([a-zA-Z0-9_]+:)|([\[\]])/g,
-                (match, str, sysTag, tag, key, bracket) => {
-                    if (str) return `<span class="hl-string">${str}</span>`;
-                    if (sysTag) return `<span class="hl-sys">${sysTag}</span>`;
-                    if (tag) return `<span class="hl-tag">${tag}</span>`;
-                    if (key) return `<span class="hl-key">${key}</span>`;
-                    if (bracket) return `<span class="hl-bracket">${bracket}</span>`;
-                    return match;
-                }
-            );
-
-            highlightBox.innerHTML = html;
-        }
-
-        function syncScroll() {
-            highlightBox.scrollTop = inputBox.scrollTop;
-            highlightBox.scrollLeft = inputBox.scrollLeft;
-        }
+        function syncScroll() {}
 
         function wrapText(open, close) {
             const start = inputBox.selectionStart, end = inputBox.selectionEnd;
@@ -410,7 +401,7 @@
                 } catch (err) { canvasBox.innerText = `[SHELL EXEC ERROR]\n${err}`; }
                 busStatus.textContent = "READY (0x0)";
             }
-            else if (type === "Zorro.Hotplug" || type === "ZorroV.Hotplug") {
+            else if (type === "Zorro.Hotplug" || type === "ZorroV.Hotplug" || type === "ZorroV") {
                 busStatus.textContent = "BUS_BUSY (0x1)";
                 try {
                     const res = await invoke('execute_zorro_hotplug', { targetPath: value });

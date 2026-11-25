@@ -1,10 +1,9 @@
 pub mod codec;
 pub mod mrtr;
 pub mod server_bridge;
-
-pub use codec::{decode_mcp_request, encode_mcp_request, Mcp2026Request, ServerCapabilities};
+pub use codec::{decode_mcp_request, encode_mcp_request, normalize_jsonrpc_payload, Mcp2026Request, ServerCapabilities};
 pub use mrtr::Mcp2026Outcome;
-pub use server_bridge::{Mcp2026Provider, Mcp2026RouterBridge};
+pub use server_bridge::{run_stdio_jsonrpc, Mcp2026Provider, Mcp2026RouterBridge};
 
 #[cfg(test)]
 mod tests {

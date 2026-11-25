@@ -5,9 +5,9 @@ use iaml_core::mcfg::{McfgEvent, McfgScanner};
 use iatp_registry::validate_registry_iaml;
 use serde_json::json;
 use std::fs;
+use std::process::{Command, Stdio};
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
-use std::process::Stdio;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug)]
@@ -383,14 +383,95 @@ fn execute_system_shell(cmd_str: String) -> Result<String, String> {
 
 #[tauri::command]
 fn execute_zorro_hotplug(target_path: String) -> Result<String, String> {
-    if target_path.contains("..") {
+    let (clean_path, payload) = match target_path.split_once('|') {
+        Some((path, data)) => (path.trim(), Some(data.trim())),
+        None => (target_path.trim(), None),
+    };
+
+    if clean_path.contains("..") {
         return Err("Dodo Guard: Relative traversal tokens (..) blocked.".to_string());
     }
-    let root_path = app_root_dir().join(&target_path);
-    if !root_path.exists() {
-        return Err(format!("ZorroV_ERR: Path [{}] unresolved.", target_path));
+
+    let mut root_path = app_root_dir().join(clean_path);
+    if !root_path.exists() && root_path.extension().is_none() {
+        let with_exe = root_path.with_extension("exe");
+        if with_exe.exists() {
+            root_path = with_exe;
+        }
     }
-    let mut structural_map = format!("[ZorroV HOTPLUG MAP]: {}\n", target_path);
+
+    if !root_path.exists() {
+        return Err(format!("ZorroV_ERR: Path [{}] unresolved.", clean_path));
+    }
+
+if let Some(raw_payload) = payload {
+        if root_path.is_file() {
+            let rpc_output = adapter_mcp_2026::run_stdio_jsonrpc(&root_path, raw_payload)
+                .map_err(|e| format!("ZorroV_ERR: {}", e))?;
+            return Ok(format!(
+                "[ZorroV MCP ECHO]: {}\n{}",
+                root_path.display(),
+                rpc_output
+            ));
+        }
+    }
+
+if let Some(raw_payload) = payload {
+        if root_path.is_file() {
+            // Normalize single-quoted pseudo-JSON if needed for strict JSON parsers
+            let normalized_payload = if serde_json::from_str::<serde_json::Value>(raw_payload).is_ok() {
+                raw_payload.to_string()
+            } else {
+                raw_payload.replace('\'', "\"")
+            };
+
+            let mut child = Command::new(&root_path)
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped())
+                .spawn()
+                .map_err(|e| format!("ZorroV_ERR: Failed to spawn [{}]: {}", root_path.display(), e))?;
+
+            if let Some(mut stdin) = child.stdin.take() {
+                writeln!(stdin, "{}", normalized_payload)
+                    .map_err(|e| format!("ZorroV_ERR: Failed writing payload to stdin: {}", e))?;
+            }
+
+            let output = child
+                .wait_with_output()
+                .map_err(|e| format!("ZorroV_ERR: Failed waiting on [{}]: {}", root_path.display(), e))?;
+
+            let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
+            let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+
+            if !output.status.success() {
+                return Err(format!(
+                    "ZorroV_ERR: [{}] exited with status {}. stderr: {}",
+                    root_path.display(),
+                    output.status,
+                    stderr
+                ));
+            }
+
+            let mut result = format!("[ZorroV MCP ECHO]: {}\n{}", root_path.display(), stdout);
+            if !stderr.is_empty() {
+                result.push_str(&format!("\n[STDERR]: {}", stderr));
+            }
+            return Ok(result);
+        }
+    }
+
+    if let Some(_json_payload) = payload {
+        if root_path.is_file() {
+            return Ok(format!(
+                "[ZorroV MCP TARGET]: {} (payload ready)",
+                root_path.display()
+            ));
+        }
+    }
+
+    // Keep your existing directory + 📁 / 📄 icon code right here:
+    let mut structural_map = format!("[ZorroV HOTPLUG MAP]: {}\n", clean_path);
     if let Ok(entries) = fs::read_dir(root_path) {
         for entry in entries.flatten() {
             let meta = entry.metadata();

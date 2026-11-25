@@ -13,13 +13,16 @@
       "all": true
     },
 
-    "bundle": {
-      "active": false,
-      "identifier": "com.iatp.aios",
-      "resources": [
-       "icons/icon.ico"
-      ]
-      },
+  "bundle": {
+  "active": false,
+  "identifier": "com.iatp.aios",
+  "icon": [
+    "../icons/icon.ico"
+  ],
+  "resources": [
+    "../icons/icon.ico"
+  ]
+},
     "windows": [
       {
         "title": "iatp://IaOS.Workbench - The \"AI\" (into \"IA\") Operating System",

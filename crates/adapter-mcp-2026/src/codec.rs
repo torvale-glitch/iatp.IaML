@@ -83,6 +83,26 @@ pub fn decode_mcp_request(wire_bytes: &[u8]) -> Result<Mcp2026Request<'_>, Strin
     })
 }
 
+/// Normalizes single-quoted `.mcfg` JSON-RPC payloads into standard JSON
+/// and ensures it is valid JSON before sending over `stdio`.
+pub fn normalize_jsonrpc_payload(raw_payload: &str) -> Result<String, String> {
+    let trimmed = raw_payload.trim();
+    if trimmed.is_empty() {
+        return Err("Empty JSON-RPC payload".to_string());
+    }
+
+    let candidate = if serde_json::from_str::<serde_json::Value>(trimmed).is_ok() {
+        trimmed.to_string()
+    } else {
+        trimmed.replace('\'', "\"")
+    };
+
+    let parsed: serde_json::Value = serde_json::from_str(&candidate)
+        .map_err(|e| format!("Invalid JSON-RPC payload after quote normalization: {}", e))?;
+
+    serde_json::to_string(&parsed).map_err(|e| format!("Failed to serialize JSON-RPC payload: {}", e))
+}
+
 #[inline]
 pub(crate) fn append_segment(buf: &mut Vec<u8>, tag: &[u8], payload: &[u8]) {
     buf.extend_from_slice(&(tag.len() as u16).to_be_bytes());

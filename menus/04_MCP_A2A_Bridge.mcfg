@@ -12,6 +12,9 @@
 :Item. "Fire Sample ZorroV.MCP Probe (./tools/mcp_echo)"
 :Action. -> :ZorroV.MCP. "./tools/mcp_echo|{'jsonrpc':'2.0','id':1,'method':'tools/list','params':{}}"
 
+:Item. "Fire Sample ZorroV.MCP Call (iaml.echo_audit)"
+:Action. -> :ZorroV.MCP.  "./tools/mcp_echo|{'jsonrpc':'2.0','id':2,'method':'tools/call','params':{'name':'iaml.echo_audit','arguments':{'payload':'probe-check-01'}}}"
+
 :Menu. "A2A Handoff"
 :Item. "Insert Agent-to-Agent Delegation Packet"
 :Shortcut. "Ctrl+A"

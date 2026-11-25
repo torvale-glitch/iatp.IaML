@@ -137,7 +137,7 @@ impl<'a> Iterator for EparChunker<'a> {
                         i += 1;
                         continue;
                     }
-                } else if current_line[i..].starts_with("://") {
+                } else if current_line.is_char_boundary(i) && current_line.is_char_boundary(i) && current_line[i..].starts_with("://") {
                     in_uri = true;
                     i += 3;
                     continue;
