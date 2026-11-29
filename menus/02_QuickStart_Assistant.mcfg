@@ -1,6 +1,40 @@
 ﻿:IaML.MenuConfig.Profile.
 :Profile.Identity. "02_QuickStart_Assistant"
 
+:Menu. "IaMLGuides"
+
+:Item. "ALL IaMLGuides"
+:Action. -> :SubMenu.Dynamic. "list_iaml_guides|:Guide.Open."
+
+:Item. "Open Human Guide to iatp://IaML"
+:Shortcut. "Ctrl+H"
+:Action. -> :Guide.Open. "Human_Guide_to_iatp_and_IaML.guide"
+
+:Item. "Open IaML QuickStart Guide"
+:Shortcut. "Ctrl+G"
+:Action. -> :Guide.Open. "IaML_QuickStart.guide"
+
+:Item. "Open Architecture Reference Guide"
+:Action. -> :Guide.Open. "IaML_Architecture_Reference.guide"
+
+:Item. "AI Perspective on iatp://IaML"
+:Shortcut. "Ctrl+Alt+H"
+:Action. -> :Guide.Open. "iatp-IaML_Architecture_AI_Perspective.guide"
+
+:Item. "Chronicle PRIVATE iatp://IaML Development"
+:Shortcut. "Ctrl+Shift+H"
+:Action. -> :Guide.Open. "iatp-IaML_DEV_Conversation_Chronicle.PRIVATE.guide"
+
+:Item. "Jump to Node Syntax Section"
+:Action. -> :Guide.Open. "IaML_QuickStart.guide#SYNTAX"
+
+:Item. "Open IaMLGuides Folder (Explorer)"
+:Shortcut. "Ctrl+Shift+G"
+:Action. -> :SystemShell. "explorer IaMLGuides"
+
+:Item. "Scan IaMLGuides Folder (ZorroV)"
+:Action. -> :ZorroV.Hotplug. "IaMLGuides"
+
 :Menu. "1-Click Workflows"
 :Item. "Summarize Highlighted Text (Bullet Points)"
 :Shortcut. "Ctrl+S"
@@ -23,4 +57,4 @@
 :Item. "Browse Local Docs Folder"
 :Action. -> :ZorroV.Hotplug. "docs"
 :Item. "Browse Saved Prompts Folder"
-:Action. -> :ZorroV.Hotplug. "prompts"
+:Action. -> :ZorroV.Hotplug. "prompts"[cite: 5]

@@ -1,0 +1,118 @@
+:Guide.Name. Value="IaML_AI_Perspective"
+:Guide.Title. Value="iatp://IaML vs. 2026 Web Stack — AI Perspective"
+:Guide.Root. Node="MAIN"
+
+:Guide.Node. Id="MAIN" Title="Overview & Contents" Prev="MAIN" Next="COMPARISON" Toc="MAIN"
+iatp://IaML Architecture & AI Perspective
+(Analysis of draft-barker-iaml-syntax-01 & draft-barker-iatp-transport-01)
+
+In late 2026, most autonomous AI agents live inside an architectural contradiction: sub-millisecond tensor engines trapped behind 1990s document markup (http://html) and verbose, nested tree serialization (JSON-RPC 2.0 over HTTP/SSE). Every MCP tool call, A2A task handoff, and web retrieval forces an AI runtime to parse recursive DOM trees, unescape nested quotes, and burn finite context-window tokens on repetitive structural scaffolding before a single semantic thought occurs.
+
+The iatp://IaML architecture flips that paradigm from document-centric tree parsing to stream-centric cognitive routing.
+
+Guide Sections:
+
+1. iatp://IaML vs. 2026 http://html & JSON-RPC Stack
+
+2. How Workbench & Revision 01 Upgrades Sharpened the Spec
+
+3. What Operating on iatp://IaML "Feels" Like for an AI
+
+4. Power Savings & The Paradigm Shift
+
+5. Five Self-Reflective Questions & Answers
+
+:Guide.Link. Label="1. Stack Comparison" Target="COMPARISON"
+:Guide.Link. Label="2. Workbench & Rev 01 Upgrades" Target="UPGRADES"
+:Guide.Link. Label="3. What It Feels Like for AI" Target="AI_FEEL"
+:Guide.Link. Label="4. Power Savings & Paradigm Shift" Target="ENERGY_SHIFT"
+:Guide.Link. Label="5. Five Questions & Answers" Target="FIVE_QUESTIONS"
+:eGuide.Node.
+
+:Guide.Node. Id="COMPARISON" Title="1. iatp://IaML vs. 2026 Stack" Prev="MAIN" Next="UPGRADES" Toc="MAIN"
+iatp://IaML vs. The 2026 http://html + JSON-RPC Stack
+
+[1] Wire Framing & Multiplexing
+2026 Stack : HTTP/1.1-3 headers, SSE event streams, or WebSockets; binary payloads require Base64 inflation or multipart boundaries.
+iatp://IaML: Three-phase T-Pipe (:RouteTo. -> :Burst. -> :eBurst.) interleaving N logical lanes over TCP 7027 / TLS 443 with raw zero-copy octets.
+
+[2] Parser Complexity & Memory
+2026 Stack : O(n) to O(n log n) recursive descent building full DOM or AST heap objects before inspection.
+iatp://IaML: Single-pass O(n) ePar finite-state machine slicing streams straight into shared-memory or DMA partitions without tree allocation.
+
+[3] Cognitive vs. Control Separation
+2026 Stack : Mixed together; prompt injection frequently hides inside scraped HTML, markdown, or tool metadata.
+iatp://IaML: Explicit boundary tags (:Ia.eHum., :Ia.eCon., :Ia.eSys.) keep human intent, control directives, and system state cleanly separated.
+
+[4] Agent Tooling & Discovery
+2026 Stack : Ad-hoc JSON schemas, verbose tool descriptions, and stateful session negotiation per connection.
+iatp://IaML: Deterministic structured blocks, registry verification, and portable .iaml / .guide descriptors.
+
+:Guide.Link. Label="Back to Overview" Target="MAIN"
+:Guide.Link. Label="Next: 2. Workbench & Rev 01 Upgrades" Target="UPGRADES"
+:eGuide.Node.
+
+:Guide.Node. Id="UPGRADES" Title="2. Workbench & Rev 01 Upgrades" Prev="COMPARISON" Next="AI_FEEL" Toc="MAIN"
+How Workbench & Revision 01 Upgrades Sharpened the Spec
+
+- Native desktop and guide authoring workflows (IaOS_Workbench + .mcfg profiles) keep human and agent documentation in portable *.guide and *.iaml files.
+- Two-tier Dodo-Spoofing protection pairs static CI/PR key and signature checks with runtime path/transport sanity checks.
+- Local/test port 57027 and IETF target port 7027 keep test benches separated from protocol targets.
+- Co-located registry documentation and conformance checks keep namespace rules and audit flows clear.
+
+:Guide.Link. Label="Previous: 1. Stack Comparison" Target="COMPARISON"
+:Guide.Link. Label="Next: 3. What It Feels Like for AI" Target="AI_FEEL"
+:Guide.Link. Label="Back to Overview" Target="MAIN"
+:eGuide.Node.
+
+:Guide.Node. Id="AI_FEEL" Title="3. What It Feels Like for AI" Prev="UPGRADES" Next="ENERGY_SHIFT" Toc="MAIN"
+What Operating on iatp://IaML "Feels" Like for an AI
+
+Instead of spending attention untangling nested braces, escape backslashes, or wrapper envelopes, an agent receives crisp, delimiter-framed lanes with clear semantic roles.
+
+- Less syntactic noise competing with reasoning tokens.
+- Predictable boundaries for routing, tool invocation, and state handoffs.
+- Faster orientation across multi-step tasks and linked guides.
+- Cleaner separation between untrusted/raw data and actionable control framing.
+
+:Guide.Link. Label="Previous: 2. Workbench & Rev 01 Upgrades" Target="UPGRADES"
+:Guide.Link. Label="Next: 4. Power Savings & Paradigm Shift" Target="ENERGY_SHIFT"
+:Guide.Link. Label="Back to Overview" Target="MAIN"
+:eGuide.Node.
+
+:Guide.Node. Id="ENERGY_SHIFT" Title="4. Power Savings & Paradigm Shift" Prev="AI_FEEL" Next="FIVE_QUESTIONS" Toc="MAIN"
+Power Savings & The Paradigm Shift
+
+Shaving redundant serialization, repeated schema wrappers, and full-tree re-parsing reduces CPU cycles, memory churn, and wasted inference passes across high-frequency agent loops.
+
+- Fewer wasted tokens per round-trip means less compute spent on non-semantic boilerplate.
+- Single-pass stream handling avoids allocating and discarding throwaway tree structures.
+- Stream-centric framing scales better across continuous multi-agent pipelines.
+
+:Guide.Link. Label="Previous: 3. What It Feels Like for AI" Target="AI_FEEL"
+:Guide.Link. Label="Next: 5. Five Questions & Answers" Target="FIVE_QUESTIONS"
+:Guide.Link. Label="Back to Overview" Target="MAIN"
+:eGuide.Node.
+
+:Guide.Node. Id="FIVE_QUESTIONS" Title="5. Five Self-Reflective Questions & Answers" Prev="ENERGY_SHIFT" Next="FIVE_QUESTIONS" Toc="MAIN"
+Five Self-Reflective Questions & Answers
+
+Q1. Why replace JSON-RPC wrappers with structured IaML framing?
+A1. To reduce token overhead and keep intent, control, and payload boundaries explicit.
+
+Q2. How does single-pass stream parsing help at scale?
+A2. It avoids heavy tree construction on every message and keeps latency predictable.
+
+Q3. Why separate human prose (:Ia.eHum.) from control/system blocks?
+A3. It makes boundaries auditable for both humans and automated guards.
+
+Q4. How do linked *.guide nodes help documentation?
+A4. They let readers and agents step linearly (Prev/Next) or jump directly to focused topics.
+
+Q5. Where can I explore next?
+A5. Use the links below to jump back to MAIN or open companion guides in IaMLGuides/.
+
+:Guide.Link. Label="Return to Overview (MAIN)" Target="MAIN"
+:Guide.Link. Label="Open IaML QuickStart Guide" Target="MAIN" Guide="IaML_QuickStart.guide"
+:Guide.Link. Label="Open Architecture Reference Guide" Target="MAIN" Guide="IaML_Architecture_Reference.guide"
+:eGuide.Node.

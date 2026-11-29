@@ -1,0 +1,27 @@
+:IaML.MenuConfig.Profile.
+:Profile.Identity. "05_IATP_Registry_Mint"
+
+:Menu. "Registry Node Minting"
+:Item. "Insert Human Node Template (hum/<country>/<Node>.iaml)"
+:Shortcut. "Ctrl+Shift+H"
+:Action. -> :TextInsert. ":IaML.Document.\n  :Ia.eHum.\n    {{SELECTION}}\n  :eIa.eHum.\n  :Ia.Inst.\n    Mint a new human registry node under hum/<country>/<Node>.iaml (iatp://<node>.hum.<country>) with Status='Testing'. Enforce that hum is strictly for human individuals, never autonomous agents. Include Identity, Public Key, Algorithm (ED25519 or RSA_4096), Network Route, Contact, Supported Locales, and Status='Testing'.\n  :eIa.Inst.\n:eIaML.Document."
+
+:Item. "Insert Autonomous Agent — org (org/<country>/<Node>.iaml)"
+:Shortcut. "Ctrl+Shift+O"
+:Action. -> :TextInsert. ":IaML.Document.\n  :Ia.eHum.\n    {{SELECTION}}\n  :eIa.eHum.\n  :Ia.Inst.\n    Mint a new non-profit or open autonomous/sovereign agent registry node under org/<country>/<Node>.iaml (iatp://<node>.org.<country>) with Status='Testing'. Include Identity, Public Key, Algorithm, Network Route, Contact, Supported Locales, and Status='Testing'.\n  :eIa.Inst.\n:eIaML.Document."
+
+:Item. "Insert Autonomous Agent — corp (corp/<country>/<Node>.iaml)"
+:Shortcut. "Ctrl+Shift+C"
+:Action. -> :TextInsert. ":IaML.Document.\n  :Ia.eHum.\n    {{SELECTION}}\n  :eIa.eHum.\n  :Ia.Inst.\n    Mint a new commercial/corporate autonomous or sovereign agent registry node under corp/<country>/<Node>.iaml (iatp://<node>.corp.<country>) with Status='Testing'. Include Identity, Public Key, Algorithm, Network Route, Contact, Supported Locales, and Status='Testing'.\n  :eIa.Inst.\n:eIaML.Document."
+
+:Item. "Insert Sector Node Template (glam / gov / edu)"
+:Shortcut. "Ctrl+Shift+S"
+:Action. -> :TextInsert. ":IaML.Document.\n  :Ia.eHum.\n    {{SELECTION}}\n  :eIa.eHum.\n  :Ia.Inst.\n    Mint a new sector registry node under <glam|gov|edu>/<country>/<Node>.iaml (iatp://<node>.<sector>.<country>) with Status='Testing' and standard IATP node metadata.\n  :eIa.Inst.\n:eIaML.Document."
+
+:Menu. "Registry Gatekeeper & Folders"
+:Item. "Run Gatekeeper & TLD Audit on Selection"
+:Shortcut. "Ctrl+Shift+V"
+:Action. -> :RunPrompt. ":IaML.Document.\n  :Ia.eHum.\n    {{SELECTION}}\n  :eIa.eHum.\n  :Ia.Inst.\n    Audit this registry node or IATP change against IATP-CHARTER-001: verify canonical TLD (glam, gov, edu, org, hum, corp), confirm hum is human-only, confirm autonomous agents use org or corp, check <sector>/<country>/<Node>.iaml path and iatp://<node>.<sector>.<country> URI, and verify Status='Testing' for new submissions.\n  :eIa.Inst.\n:eIaML.Document."
+
+:Item. "Browse Registry Root via ZorroV Hotplug"
+:Action. -> :ZorroV.Hotplug. "."

@@ -1,0 +1,110 @@
+basic_guide = r''':Guide.Name. Value="IaML_QuickStart"
+:Guide.Title. Value="IaML QuickStart Guide"
+:Guide.Root. Node="MAIN"
+
+:Guide.Node. Id="MAIN" Title="Welcome to IaMLGuides" Prev="MAIN" Next="SYNTAX" Toc="MAIN"
+IaML QuickStart Guide (First-Launch Starter)
+
+This starter guide was generated automatically under <iatp-iaml-root>/IaMLGuides/ on first launch.
+
+What you can do here:
+- Use Prev / Next to step through nodes sequentially.
+- Use Contents to jump back to MAIN.
+- Click links below to jump directly to a topic node.
+
+:Guide.Link. Label="Node Syntax & Links" Target="SYNTAX"
+:Guide.Link. Label="Workbench & Paths" Target="WORKBENCH"
+:eGuide.Node.
+
+:Guide.Node. Id="SYNTAX" Title="Node Syntax & Links" Prev="MAIN" Next="WORKBENCH" Toc="MAIN"
+Basic *.guide Node Format
+
+Each node starts with :Guide.Node. and ends with :eGuide.Node.
+
+Attributes supported on :Guide.Node.:
+  Id="..."     Unique node identifier
+  Title="..."  Heading shown in the viewer header
+  Prev="..."   Previous node ID
+  Next="..."   Next node ID
+  Toc="..."    Contents/index node ID
+
+Links inside a node:
+  :Guide.Link. Label="Go to Workbench" Target="WORKBENCH"
+  :Guide.Link. Label="Open Complex Guide" Target="MAIN" Guide="IaML_Architecture_Reference.guide"
+
+:Guide.Link. Label="Back to MAIN" Target="MAIN"
+:Guide.Link. Label="Next: Workbench & Paths" Target="WORKBENCH"
+:eGuide.Node.
+
+:Guide.Node. Id="WORKBENCH" Title="Workbench & Paths" Prev="SYNTAX" Next="WORKBENCH" Toc="MAIN"
+Portable Workspace Layout
+
+Guides are resolved relative to the iatp-iaml root folder (no hard-coded drive letters):
+  <root>/IaMLGuides/   Default folder for *.guide files
+  <root>/menus/        Hot-swappable *.mcfg menu profiles
+  <root>/models/       Mounted model sidecars (*.iaml)
+  <root>/learning/     Session learning archives
+
+:Guide.Link. Label="Return to MAIN" Target="MAIN"
+:eGuide.Node.
+'''.lstrip()
+
+complex_guide = r''':Guide.Name. Value="IaML_Architecture_Reference"
+:Guide.Title. Value="IaML & IATP Architecture Reference"
+:Guide.Root. Node="MAIN"
+
+:Guide.Node. Id="MAIN" Title="System Architecture Overview" Prev="MAIN" Next="EPAR_MCFG" Toc="MAIN"
+IaML & IATP Architecture Reference
+
+This reference guide covers core subsystems, hypertext node topology, and portable workspace conventions.
+
+Sections:
+1. ePar Segmentation & MCFG Profiles
+2. Registry, Verification & MCP Runners
+3. Cross-Guide Linking & Navigation Stack
+
+:Guide.Link. Label="1. ePar & MCFG" Target="EPAR_MCFG"
+:Guide.Link. Label="2. Registry, Audit & MCP" Target="REGISTRY_MCP"
+:Guide.Link. Label="3. Cross-Guide Topology" Target="TOPOLOGY"
+:eGuide.Node.
+
+:Guide.Node. Id="EPAR_MCFG" Title="ePar Segmentation & MCFG Profiles" Prev="MAIN" Next="REGISTRY_MCP" Toc="MAIN"
+ePar & MCFG Subsystem Notes
+
+- ePar formats raw user prompts into structured IaML blocks with ISO dates.
+- MCFG profiles under <root>/menus/ define menus, shortcuts, and actions parsed by McfgScanner.
+- Escaped sequences like \n and \t are normalized when loading menu items.
+
+:Guide.Link. Label="Next: Registry, Audit & MCP" Target="REGISTRY_MCP"
+:Guide.Link. Label="Back to Overview" Target="MAIN"
+:eGuide.Node.
+
+:Guide.Node. Id="REGISTRY_MCP" Title="Registry, Audit & MCP Runners" Prev="EPAR_MCFG" Next="TOPOLOGY" Toc="MAIN"
+Registry & MCP Execution Notes
+
+- Registry entries live under <root>/<sector>/<country>/<Node>.iaml.
+- Verification checks descriptor rules and optional *.conformance.json signatures.
+- MCP runners execute over stdio JSON-RPC with path-traversal guards and timeouts.
+
+:Guide.Link. Label="Next: Cross-Guide Topology" Target="TOPOLOGY"
+:Guide.Link. Label="Previous: ePar & MCFG" Target="EPAR_MCFG"
+:eGuide.Node.
+
+:Guide.Node. Id="TOPOLOGY" Title="Cross-Guide Topology" Prev="REGISTRY_MCP" Next="TOPOLOGY" Toc="MAIN"
+Cross-Guide Linking & History
+
+- A link can target another node in the current guide or jump to another *.guide file in IaMLGuides/.
+- Navigation pushes prior node IDs onto history so Back unwinds cleanly.
+
+:Guide.Link. Label="Jump to QuickStart Guide" Target="MAIN" Guide="IaML_QuickStart.guide"
+:Guide.Link. Label="Return to Overview" Target="MAIN"
+:eGuide.Node.
+'''.lstrip()
+
+with open("IaML_QuickStart.guide", "w", encoding="utf-8") as f:
+    f.write(basic_guide)
+
+with open("IaML_Architecture_Reference.guide", "w", encoding="utf-8") as f:
+    f.write(complex_guide)
+
+print("Wrote IaML_QuickStart.guide and IaML_Architecture_Reference.guide")

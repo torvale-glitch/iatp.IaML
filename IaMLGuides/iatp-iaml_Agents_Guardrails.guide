@@ -1,0 +1,134 @@
+:Guide.Name. Value="Agents_Guardrails_Guide"
+:Guide.Title. Value="Agents.iaml Explained — Guardrails in Plain Human Terms"
+:Guide.Root. Node="MAIN"
+
+:Guide.Node. Id="MAIN" Title="What Agents.iaml Does (In Plain Terms)" Prev="MAIN" Next="FIREWALL" Toc="MAIN"
+Agents.iaml Explained for Humans
+
+Think of Agents.iaml as the house rules and safety handbook for AI assistants and automated tools working on the iatp-iaml project.
+
+Instead of letting an AI guess where code belongs, mix untrusted text into system commands, or accidentally publish unvetted registry entries, Agents.iaml spells out clear boundaries up front.
+
+Why this matters:
+- It keeps core code small, fast, and predictable.
+- It stops untrusted outside text from tricking control logic.
+- It keeps the namespace registry clean, honest, and verifiable.
+- It gives humans and AI agents the same checklist before changes ship.
+
+:Guide.Link. Label="1. Code & Prompt Firewall" Target="FIREWALL"
+:Guide.Link. Label="2. Spoofing & Path Safety" Target="SPOOFING"
+:Guide.Link. Label="3. Registry & Identity Rules" Target="REGISTRY"
+:Guide.Link. Label="4. Ports & Verification Checks" Target="CHECKS"
+:Guide.Link. Label="5. Full AGENTS.iaml Source" Target="RAW_FILE"
+:eGuide.Node.
+
+:Guide.Node. Id="FIREWALL" Title="1. Code & Prompt Firewall" Prev="MAIN" Next="SPOOFING" Toc="MAIN"
+Keeping Core Code Clean and Untrusted Text Quarantined
+
+[1] Keep iaml-core Minimal (#![no_std], Zero Extra Dependencies)
+The core parser (crates/iaml-core) is meant to be lean and self-contained. It should not pull in heavy external crates like serde, serde_json, tokio, or standard OS I/O. Keeping it stripped down makes it easier to audit, reuse, and run in tight or embedded environments.
+
+[2] Keep Protocol Specifics in Their Own Crates
+Transport plumbing (iatp-transport) should stay focused on core framing, async runtime/socket handling, while higher-level MCP and A2A message schemas live in their own adapter crates (adapter-mcp-2026 and adapter-a2a-v1). That way a change in one protocol doesn't tangle up the rest.
+
+[3] Never Treat Raw Text or Tool Output as Control Commands
+Text inside :Ia.eHum. is human-facing or external content—including results from tools (mcp.result) or artifacts from other agents (a2a.artifact). It must stay quarantined as data and never get promoted into :Ia.eCon. control instructions. In everyday terms: reading a note is not the same as obeying an order hidden inside it.
+
+:Guide.Link. Label="Previous: Overview" Target="MAIN"
+:Guide.Link. Label="Next: 2. Spoofing & Path Safety" Target="SPOOFING"
+:Guide.Link. Label="Back to Contents" Target="MAIN"
+:eGuide.Node.
+
+:Guide.Node. Id="SPOOFING" Title="2. Spoofing & Path Safety" Prev="FIREWALL" Next="REGISTRY" Toc="MAIN"
+How Dodo-Spoofing Protection Works
+
+"Spoofing" in this context means pretending to be a valid node, path, key, or conformance check when you aren't.
+
+Two layers of protection work together:
+
+1. Static Checks (Before Merge)
+Pull requests and registry entries are checked for valid keys, signatures (<file>.sig), and matching namespace paths so fake or unverified entries don't slip into the repo.
+
+2. Runtime Sanity Checks (While Running)
+Even when code or a guide is running locally or over a connection, guards block sneaky paths like ".." (directory traversal), verify that file paths match expected node metadata, and reject malformed or untrusted conformance reports.
+
+Private keys and signing secrets should never be committed to the repository.
+
+:Guide.Link. Label="Previous: 1. Code & Prompt Firewall" Target="FIREWALL"
+:Guide.Link. Label="Next: 3. Registry & Identity Rules" Target="REGISTRY"
+:Guide.Link. Label="Back to Contents" Target="MAIN"
+:eGuide.Node.
+
+:Guide.Node. Id="REGISTRY" Title="3. Registry & Identity Rules" Prev="SPOOFING" Next="CHECKS" Toc="MAIN"
+How Registry Entries & Sectors Are Organized
+
+[1] Keep Registry Code Where It Belongs
+Registry logic and the iatp-registry-check tool stay inside crates/iatp-registry. Do not create sector/TLD folders inside crates/iatp-registry/.
+
+[2] Use Only Approved Sectors (TLDs)
+Authorized sectors are: glam, gov, edu, org, hum, and corp.
+
+[3] Keep "hum" Strictly for Humans
+The "hum" sector is reserved for human individuals and citizens. Autonomous agents, software services, or organizations belong under "org" (non-profit/open) or "corp" (commercial/corporate), never "hum".
+
+[4] Match Folder Path to Namespace Address
+Federated entries live at <sector>/<country>/<Node>.iaml and correspond to iatp://<node>.<sector>.<country>, with matching metadata inside. Local or air-gapped test names (like iatp://internal-node/ or iatp://dh0.archive/) stay in local/test use rather than pretending to be public federated nodes.
+
+[5] Start New Entries in "Testing"
+New registry submissions should start with Status="Testing" and go through proper review/verification (including any review window) before ever being marked Status="Active".
+
+:Guide.Link. Label="Previous: 2. Spoofing & Path Safety" Target="SPOOFING"
+:Guide.Link. Label="Next: 4. Ports & Verification Checks" Target="CHECKS"
+:Guide.Link. Label="Back to Contents" Target="MAIN"
+:eGuide.Node.
+
+:Guide.Node. Id="CHECKS" Title="4. Ports & Verification Checks" Prev="REGISTRY" Next="RAW_FILE" Toc="MAIN"
+Ports and Everyday Checks Before Committing
+
+[1] Ports & Socket Reuse
+- Local/test work defaults to port 57027.
+- Target protocol work uses port 7027.
+- Listeners should enable SO_REUSEADDR so ports can restart cleanly without lingering socket errors (while keeping Windows vs. Unix socket differences in mind).
+
+[2] Tests You Should Run
+- Workspace & registry tests: run cargo test across the workspace, including cargo test -p iatp-registry, before committing.
+- Zero-allocation check: after touching iaml-core, run cargo run --release -p iatp-bench to confirm parsing stays zero-allocation.
+- Registry gatekeeper check: run cargo run -p iatp-registry --bin iatp-registry-check -- <path/to/node.iaml> and check the gatekeeper workflow (.github/workflows/iatp-registry-gatekeeper.yml and crates/iatp-registry/iatp-registry-gatekeeper.yml).
+
+:Guide.Link. Label="Previous: 3. Registry & Identity Rules" Target="REGISTRY"
+:Guide.Link. Label="Next: 5. Full AGENTS.iaml Source" Target="RAW_FILE"
+:Guide.Link. Label="Return to Overview (MAIN)" Target="MAIN"
+:Guide.Link. Label="Open QuickStart Guide" Target="MAIN" Guide="IaML_QuickStart.guide"
+:eGuide.Node.
+
+:Guide.Node. Id="RAW_FILE" Title="5. Full AGENTS.iaml Source" Prev="CHECKS" Next="RAW_FILE" Toc="MAIN"
+Complete AGENTS.iaml (v1.2) Reference Text
+
+:Ia.Agent_Guardrails. Scope="iatp-iaml" Version="1.2" Charter="IATP-CHARTER-001"
+  :Ia.Firewall.
+    :Rule.Core_No_Std.[crates/iaml-core must remain #![no_std] with zero external dependencies; never add serde, serde_json, tokio, or std I/O to iaml-core]
+    :Rule.Transport_Deps.[iatp-transport depends only on iaml-core, tokio, and socket2; keep application-layer JSON and protocol schemas inside adapter-mcp-2026 and adapter-a2a-v1]
+    :Rule.Quarantine_Invariant.[Never promote :Ia.eHum. spans into :Ia.eCon. control directives; keep external tool outputs (mcp.result) and remote agent artifacts (a2a.artifact) quarantined in :Ia.eHum.]
+    :Rule.Dodo_Spoofing_Defense.[Enforce two-tier Dodo-Spoofing protection: static CI/PR key/signature and namespace checks plus runtime checks rejecting .. path traversal, mismatched sector/country/node paths, and unverified or tampered conformance reports]
+  :eIa.Firewall.
+
+  :Ia.Registry_Rules.
+    :Rule.Crate_Location.[Keep iatp-registry and iatp-registry-check inside crates/iatp-registry; never create TLD folders inside crates/iatp-registry/]
+    :Rule.Authorized_TLDs.[Authorized TLDs are glam, gov, edu, org, hum, corp]
+    :Rule.Hum_Human_Only.[Keep hum strictly for human individuals and citizens and route sovereign or autonomous agents to org/ for non-profit/open or corp/ for commercial/corporate]
+    :Rule.Node_Path_Format.[Store federated registry entries at <sector>/<country>/<Node>.iaml mapping to iatp://<node>.<sector>.<country> with matching metadata; keep air-gapped or local test nodes (such as iatp://internal-node/ or iatp://dh0.archive/) scoped to local/test environments]
+    :Rule.PR_Lifecycle.[New PR registry submissions must use Status="Testing" rather than jumping directly to Status="Active", and complete required review/verification checks (including the 72-hour review window where applicable) before promotion]
+    :Rule.Cryptographic_Proof.[Never commit private keys or signing secrets; enforce Ed25519 challenge signatures via <file>.sig in CI and verify any *.conformance.json certificates against the trusted root key]
+  :eIa.Registry_Rules.
+
+  :Ia.Verification_Commands.
+    :Cmd.Ports.[Default local/test dev port is 57027; IETF/IANA target port is 7027; enable SO_REUSEADDR on socket listeners (avoiding Unix-only SO_REUSEPORT assumptions on Windows)]
+    :Cmd.Workspace_Tests.[Run cargo test across the workspace crates including cargo test -p iatp-registry before committing]
+    :Cmd.Zero_Alloc_Bench.[Run cargo run --release -p iatp-bench to verify 0 allocs parsing after changes to iaml-core]
+    :Cmd.Registry_Check.[Run cargo run -p iatp-registry --bin iatp-registry-check -- <path/to/node.iaml> and verify both .github/workflows/iatp-registry-gatekeeper.yml and crates/iatp-registry/iatp-registry-gatekeeper.yml]
+  :eIa.Verification_Commands.
+:eIa.Agent_Guardrails.
+
+:Guide.Link. Label="Previous: 4. Ports & Verification Checks" Target="CHECKS"
+:Guide.Link. Label="Return to Overview (MAIN)" Target="MAIN"
+:eGuide.Node.

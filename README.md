@@ -93,6 +93,25 @@ IaOS_Workbench.exe
 ├── learning/    # Persistent .iaml session logs (auto-created)
 └── docs/        # Local reference documents (auto-created)
 ```
+[Ia.AutoScan >>>>>>>>>>>>>>>>>>>>>>>>> *G2 Note > UPDATE with new main.rs implementation to scan for Several types eg data centres,V1 others? ADD in HERE - AB 26 XI 2026 GuruII]
+
+[ePar Description > Output from a local LLM via a MenuConfig (user configurable) command running in the IaOS.Workbech.exe Model Gemma4:12b supplied in this bundle - Asking it to describe iatp://IaML's ePar system.] 
+
+[Sovereign Response Matrix] -> Output Sensed:
+                    
+<channel|>This document describes the "ePar Thought-Unit stream," a structured framework for organizing and processing information within a specific AI operating environment. It outlines the technical protocols, metadata, and structural constraints required to manage these data units effectively.
+
+### Under the Hood Breakdown
+
+*   **Data Architecture (IaML/eIaML):** The system uses a nested, hierarchical notation (IaML) to define the structure of the "Thought-Unit." This ensures that every piece of data has a specific location, type, and relationship to other components.
+
+*   **Contextual Routing (System.Context):** By defining the `System.Context` and `TargetModel`, the stream ensures that the processing logic is optimized for the specific hardware and model architecture (in this case, a GGUF quantized model).
+
+*   **Task Sequencing (Ia.Inst / Ia.Cont):** The document uses a modular command structure. It separates the **Task** (what to do, e.g., "Explain" or "Summarize") from the **Clause** (how to do it, e.g., "Give a 2-sentence explanation" or "into 5 crisp bullet points").
+
+*   **Constraint Enforcement (eCon):** The `eCon` field acts as a logical guardrail, explicitly forbidding certain actions (like external tool execution) to maintain the integrity of the "eHum" (human-aligned/human-centric) data environment.
+
+*   **Protocol Standardization:** By referencing `IATP/1.0` and `IATP-CHARTER-001`, the system ensures that these data streams are interoperable and compliant with a predefined set of communication standards.
 
 ### Local LLM Discovery (Ollama)
 `IaOS_Workbench` queries `http://localhost:11434/api/tags` on startup (or reads `OLLAMA_HOST` if configured for a custom port or LAN host) and generates `.iaml` capability sidecars inside `./models/`.
@@ -164,6 +183,33 @@ cargo build --release
 * **Experimental / Development Default (`57027`):** `iatp-transport` defaults to TCP port **`57027`** (IANA Dynamic/Private range `49152–65535`) with `SO_REUSEADDR` enabled so local benchmarks and multi-agent tests run without colliding with registered system services.
 * **Target Standard Port (`7027`):** User Port **`7027`** is requested in `draft-barker-iatp-transport` (*IANA Considerations*).
 * **Runtime Override:** Set `IATP_PORT=7027` to bind a custom port.
+
+---
+
+## IATP - iatp://*.* - IaTP Namespace Registry - Intelligent Architecture Transport Protocol
+
+What it is: The iatp-registry crate and iatp-registry-check CLI enforce IATP-CHARTER-001 rules, <sector>/<country>/<Node>.iaml path and metadata consistency, Status="Testing" on PR submissions, and Ed25519 challenge signatures (<file>.sig).
+
+Authorized TLDs: glam, gov, edu, org, hum, and corp.
+
+Quick local commands: cargo test -p iatp-registry and cargo run -p iatp-registry --bin iatp-registry-check -- <path/to/node.iaml>.
+
+Links to detailed docs: Point to crates/iatp-registry/README.md, docs/Namespace-Registry-README.md, and docs/Namespace-Registry-CONTRIBUTING.md.
+
+## IaTP Namespace Registry (`iatp-registry`)
+
+Validates `iatp://` namespace entries (`<sector>/<country>/<Node>.iaml` -> `iatp://<node>.<sector>.<country>`) across the six authorized TLDs (`glam`, `gov`, `edu`, `org`, `hum`, `corp`), enforces `Status="Testing"` on new PR submissions, and checks Ed25519 challenge signatures (`<file>.sig`) via `.github/workflows/iatp-registry-gatekeeper.yml`.
+
+* `hum` is strictly for human individuals and citizens and their own IAs 
+*  Sovereign or autonomous agents register as AI to become IA under `org/` (non-profit/open) or `corp/` (commercial/corporate) rather than `hum` or a separate `ai/` TLD. [These changes made AB 26 XI 2026]
+* Never commit private keys or signing secrets to the repository.
+* Agent and workspace guardrails live in [`AGENTS.iaml`](AGENTS.iaml) and [`AGENTS.md`](AGENTS.md).
+
+### Quick Commands
+
+```bash
+cargo test -p iatp-registry
+cargo run -p iatp-registry --bin iatp-registry-check -- <sector>/<country>/<Node>.iaml
 
 ---
 

@@ -1,0 +1,50 @@
+:Guide.Name. Value="iatp_IaML_Architecture_Reference"
+:Guide.Title. Value="IATP & IaML Architecture Reference"
+:Guide.Root. Node="MAIN"
+
+:Guide.Node. Id="MAIN" Title="System Architecture Overview" Prev="MAIN" Next="EPAR_MCFG" Toc="MAIN"
+IATP & IaML Architecture Reference
+
+This reference guide covers core subsystems, hypertext node topology, and portable workspace conventions.
+
+Sections:
+1. ePar Segmentation & MCFG Profiles
+2. Registry, Verification & MCP Runners
+3. Cross-Guide Linking & Navigation Stack
+
+:Guide.Link. Label="1. ePar & MCFG" Target="EPAR_MCFG"
+:Guide.Link. Label="2. Registry, Audit & MCP" Target="REGISTRY_MCP"
+:Guide.Link. Label="3. Cross-Guide Topology" Target="TOPOLOGY"
+:eGuide.Node.
+
+:Guide.Node. Id="EPAR_MCFG" Title="ePar Segmentation & MCFG Profiles" Prev="MAIN" Next="REGISTRY_MCP" Toc="MAIN"
+ePar & MCFG Subsystem Notes
+
+- ePar formats raw user prompts into structured IaML blocks with ISO dates.
+- MCFG profiles under <root>/menus/ define menus, shortcuts, and actions parsed by McfgScanner.
+- Escaped sequences like \n and \t are normalized when loading menu items.
+
+:Guide.Link. Label="Next: Registry, Audit & MCP" Target="REGISTRY_MCP"
+:Guide.Link. Label="Back to Overview" Target="MAIN"
+:eGuide.Node.
+
+:Guide.Node. Id="REGISTRY_MCP" Title="Registry, Audit & MCP Runners" Prev="EPAR_MCFG" Next="TOPOLOGY" Toc="MAIN"
+Registry & MCP Execution Notes
+
+- Registry entries live under <root>/<sector>/<country>/<Node>.iaml.
+- Verification checks descriptor rules and optional *.conformance.json signatures.
+- MCP runners execute over stdio JSON-RPC with path-traversal guards and timeouts.
+
+:Guide.Link. Label="Next: Cross-Guide Topology" Target="TOPOLOGY"
+:Guide.Link. Label="Previous: ePar & MCFG" Target="EPAR_MCFG"
+:eGuide.Node.
+
+:Guide.Node. Id="TOPOLOGY" Title="Cross-Guide Topology" Prev="REGISTRY_MCP" Next="TOPOLOGY" Toc="MAIN"
+Cross-Guide Linking & History
+
+- A link can target another node in the current guide or jump to another *.guide file in IaMLGuides/.
+- Navigation pushes prior node IDs onto history so Back unwinds cleanly.
+
+:Guide.Link. Label="Jump to QuickStart Guide" Target="MAIN" Guide="IaML_QuickStart.guide"
+:Guide.Link. Label="Return to Overview" Target="MAIN"
+:eGuide.Node.

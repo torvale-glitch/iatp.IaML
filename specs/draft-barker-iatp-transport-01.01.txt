@@ -1,0 +1,308 @@
+Internet Engineering Task Force                                A. Barker
+Internet-Draft                                              Individual
+Intended status: Informational                               27 Nov 2026
+Expires: 27 May 2027
+
+           Intelligent Architecture Transfer Protocol (IATP/1.0)
+                  draft-barker-iatp-transport-01.txt
+
+Abstract
+
+   This document specifies Revision 01 of the Intelligent Architecture
+   Transfer Protocol (IATP/1.0) and its associated registry, URI, and
+   runtime discovery conventions for IaOS Workbench and sovereign or
+   institutional node operations. Building on the initial submission, 
+   this revision formalizes the six canonical registry sectors (hum, 
+   org, corp, glam, gov, edu), enforces the Non-Agent Exclusion 
+   Protocol for human nodes, defines dominant-role sub-labels 
+   (.Gallery, .Library, .Archive, .Museum) for GLAM nodes, specifies 
+   multi-source model and endpoint discovery including OpenAI-compatible
+   /v1/models and OLLAMA_MODELS, and documents non-blocking host 
+   execution and conformance verification.
+
+Status of This Memo
+
+   This Internet-Draft is submitted in full conformance with the
+   provisions of BCP 78 and BCP 79.
+
+ Internet-Drafts are working documents of the Internet Engineering Task
+   Force (IETF). Note that other groups may also distribute working
+   documents as Internet-Drafts. The list of current Internet-Drafts is
+   at https://datatracker.ietf.org/drafts/current/.
+
+ Internet-Drafts are draft documents valid for a maximum of six months
+   and may be updated, replaced, or obsoleted by other documents at any
+   time. It is inappropriate to use Internet-Drafts as reference
+   material or to cite them other than as "work in progress."
+
+   This Internet-Draft will expire on 27 May 2027.
+
+Copyright Notice
+
+   Copyright (c) 2026 IETF Trust and the persons identified as the
+   document authors. All rights reserved.
+
+   This document is subject to BCP 78 and the IETF Trust's Legal
+   Provisions Relating to IETF Documents
+   (https://trustee.ietf.org/license-info) in effect on the date of
+   publication of this document. Please review these documents
+   carefully, as they describe your rights and restrictions with respect
+   to this document. Code Components extracted from this document must
+   include Revised BSD License text as described in Section 4.e of the
+   Trust Legal Provisions and are provided without warranty as
+   described in the Revised BSD License.
+
+Table of Contents
+
+   1.  Introduction  . . . . . . . . . . . . . . . . . . . . . . . .   2
+     1.1.  Terminology and Normative Language  . . . . . . . . . . .   2
+     1.2.  Summary of Changes in Revision 01 . . . . . . . . . . . .   2
+   2.  Canonical Registry Sectors and Exclusion Rules  .  . . . . .   3
+     2.1.  Six Canonical Sectors . . . . . . . . . . . . . . . . . .   3
+     2.2.  Non-Agent Exclusion Protocol  . . . . . . . . . . . . . .   3
+     2.3.  Initial Lifecycle State ("Testing") . . . . . . . . . . .   3
+   3.  Registry Paths, URIs, and Dominant GLAM Sub-Labels   . . . .   4
+     3.1.  Canonical File Paths and URIs  . . . . . . . . . . . . .   4
+     3.2.  Dominant GLAM Sub-Labels  . . . . . . . . . . . . . . .   4
+   4.  Model and Endpoint Discovery  . . . . . . . . . . . . . . .   5
+     4.1.  Sidecars, Ollama Tags, and OLLAMA_MODELS   . . . . . . .   5
+     4.2.  Corporate and Data-Center /v1/models Endpoints   . . . .   5
+     4.3.  Identifier Sanitization and Identity Preservation  . . .   6
+   5.  Non-Blocking Runtime Execution and Node Verification   . . .   6
+     5.1.  Blocking I/O Isolation  . . . . . . . . . . . . . . . . .   6
+     5.2.  Registry Minting and Gatekeeper Verification   . . . . .   6
+   6.  Security Considerations . . . . . . . . . . . . . . . . . . .   7
+   7.  IANA Considerations . . . . . . . . . . . . . . . . . . . . .   7
+   8.  References  . . . . . . . . . . . . . . . . . . . . . . . . .   7
+     8.1.  Normative References  . . . . . . . . . . . . . . . . . .   7
+     8.2.  Informative References  . . . . . . . . . . . . . . . . .   7
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .   8
+
+1.  Introduction
+
+   The Intelligent Architecture Transfer Protocol (IATP/1.0) defines
+   structured addressing, registry organization, model discovery, and
+   conformance checks for sovereign, institutional, and local AI
+   workbenches operating under [IATP-CHARTER-001].
+
+1.1.  Terminology and Normative Language
+
+   The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+   "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and
+   "OPTIONAL" in this document are to be interpreted as described in
+   BCP 14 [RFC2119] [RFC8174] when, and only when, they appear in all
+   capitals, as shown here.
+
+1.2.  Summary of Changes in Revision 01
+
+   This revision updates draft-barker-iatp-transport-00 with
+   operational and specification refinements from IaOS Workbench
+   deployments:
+
+   o  Formalized the six canonical sectors (hum, org, corp, glam, gov,
+      edu) and the Non-Agent Exclusion Protocol.
+
+   o  Defined optional dominant-role sub-labels (.Gallery, .Library,
+      .Archive, .Museum) for GLAM nodes alongside canonical URIs and
+      paths.
+
+   o  Added multi-source model and endpoint discovery covering local
+      sidecars, OLLAMA_HOST/api/tags, OLLAMA_MODELS manifests and GGUF
+      files, and OpenAI-compatible /v1/models endpoints with bounded
+      timeouts.
+
+   o  Documented filename sanitization for identifiers containing 
+      slashes and colons, non-blocking execution for shell/file/MCP 
+      operations, and node conformance verification.
+
+2.  Canonical Registry Sectors and Exclusion Rules
+
+2.1.  Six Canonical Sectors
+
+   Registry nodes under IATP/1.0 are organized across six canonical
+   sectors:
+
+   o  hum: Human individuals.
+
+   o  org: Non-profit, open, or organizational sovereign/autonomous
+      agents.
+
+   o  corp: Commercial or corporate sovereign/autonomous agents.
+
+   o  glam: Galleries, Libraries, Archives, and Museums.
+
+   o  gov: Government and public-sector institutions.
+
+   o  edu: Educational and research institutions.
+
+   Implementations MUST treat these six identifiers as the canonical
+   top-level registry sectors.
+
+2.2.  Non-Agent Exclusion Protocol
+
+   Under [IATP-CHARTER-001] and the Non-Agent Exclusion Protocol:
+
+   o  The "hum" sector MUST be reserved strictly for human individuals.
+
+   o  Autonomous or sovereign agents MUST NOT be registered under "hum".
+
+   o  Autonomous or sovereign agents SHOULD be registered under "org" or
+      "corp" according to their governance and operational model.
+
+2.3.  Initial Lifecycle State ("Testing")
+
+   Newly minted registry entries and submissions SHOULD default to
+   Status="Testing" until reviewed and verified against conformance
+   requirements.
+
+3.  Registry Paths, URIs, and Dominant GLAM Sub-Labels
+
+3.1.  Canonical File Paths and URIs
+
+   Registry node manifests encoded in IaML SHOULD follow the directory
+   path structure:
+
+     <sector>/<country>/<Node>.iaml
+
+   where <sector> is one of the six canonical sectors, <country> is a
+   lowercase two-letter ISO 3166-1 alpha-2 country code (for example,
+   "au"), and <Node> is the node identifier.
+
+   Corresponding IATP node URIs SHOULD follow the form:
+
+     iatp://<node>.<sector>.<country>
+
+   For example, a museum node in Kununurra, Australia may use the URI
+   iatp://Kununurra.Museum.glam.au under path
+   glam/au/Kununurra.Museum.iaml (or a normalized stem as required by
+   local filesystem conventions).
+
+3.2.  Dominant GLAM Sub-Labels
+
+   Cultural institutions frequently operate across multiple GLAM
+   functions (such as holding archival or library collections alongside
+   museum or gallery exhibitions). Within the "glam" sector, a node
+   identifier MAY include a dominant-role sub-label suffix selected
+   from:
+
+   o  .Gallery
+
+   o  .Library
+
+   o  .Archive
+
+   o  .Museum
+
+   When a dominant-role sub-label is used:
+
+   o  It acts as a protocol-level sub-label within the IATP namespace
+      and registry validation rules; it does NOT create a new public DNS
+      top-level domain.
+
+   o  Secondary GLAM roles MAY be recorded in node metadata fields so
+      multi-function institutions retain full descriptive context.
+
+4.  Model and Endpoint Discovery
+
+4.1.  Sidecars, Ollama Tags, and OLLAMA_MODELS
+
+   Workbenches and registry discovery routines SHOULD discover available
+   models and node manifests from multiple local and runtime sources:
+
+   o  Local ".iaml" sidecar files in the workbench models directory.
+
+   o  The Ollama tags endpoint at <OLLAMA_HOST>/api/tags (defaulting to
+      http://localhost:11434/api/tags).
+
+   o  The filesystem directory indicated by OLLAMA_MODELS (when set),
+      including manifest trees and ".gguf" model files.
+
+4.2.  Corporate and Data-Center /v1/models Endpoints
+
+   To support corporate and data-center inference servers or gateways,
+   implementations MAY query configured base URLs (for example via
+   IATP_MODEL_ENDPOINTS or OPENAI_BASE_URLS) at their OpenAI-compatible
+   "/v1/models" endpoint to enumerate available model identifiers.
+
+   Endpoint discovery probes MUST use a short, bounded timeout (for
+   example, 1500 ms) and MUST NOT stall the user interface or
+   discovery pipeline when a remote endpoint is unreachable or slow.
+
+4.3.  Identifier Sanitization and Identity Preservation
+
+   Model and node identifiers frequently contain characters such as "/"
+   and ":" (for example,
+   "hf.co/AtomicChat/gemma-4-12b-it-GGUF:UD-Q4_K_XL").
+
+   When deriving filesystem sidecar filenames from an identifier:
+
+   o  Implementations SHOULD replace characters such as "/", "\", and
+      ":" with a safe separator such as "-" so identifiers do not create
+      unintended nested subdirectories.
+
+   o  Implementations MUST preserve the original, unmodified model or
+      node identity string inside the manifest metadata (such as
+      :Model.Identity.) rather than relying solely on reverse string
+      substitution from the filename.
+
+5.  Non-Blocking Runtime Execution and Node Verification
+
+5.1.  Blocking I/O Isolation
+
+   Graphical and interactive workbenches (such as IaOS Workbench on
+   Windows) MUST NOT execute synchronous filesystem scans, external
+   shell commands, or blocking transport/MCP calls directly on the UI
+   or main event thread. Implementations SHOULD offload such
+   operations to a dedicated blocking worker pool (for example,
+   spawn_blocking) so UI responsiveness is preserved under load.
+
+5.2.  Registry Minting and Gatekeeper Verification
+
+   Registry minting workflows SHOULD construct compliant ".iaml"
+   manifests with explicit sector and status values, and gatekeeper
+   verification routines SHOULD validate sector compliance,
+   Non-Agent Exclusion rules, path/URI structure, and conformance
+   artifacts before promoting entries beyond "Testing".
+
+6.  Security Considerations
+
+   Multi-source endpoint discovery across corporate or data-center
+   networks can expose internal hostnames or stale model listings;
+   implementations SHOULD restrict discovery queries to explicitly
+   configured endpoints and enforce short network timeouts. Enforcing
+   the Non-Agent Exclusion Protocol and "Testing" initial status helps
+   prevent unverified autonomous agents from masquerading as human
+   identities or bypassing review gates.
+
+7.  IANA Considerations
+
+   This document makes no request of IANA. Any future registration of
+   the "iatp" URI scheme or related registries would be addressed in a
+   separate standards-track submission.
+
+8.  References
+
+8.1.  Normative References
+
+   [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
+              Requirement Levels", BCP 14, RFC 2119,
+              DOI 10.17487/RFC2119, March 1997,
+              <https://www.rfc-editor.org/info/rfc2119>.
+
+   [RFC8174]  Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC
+              2119 Key Words", BCP 14, RFC 8174, DOI 10.17487/RFC8174,
+              May 2017, <https://www.rfc-editor.org/info/rfc8174>.
+
+8.2.  Informative References
+
+   [IATP-CHARTER-001]
+              Barker, A., "IATP Charter 001: Sovereign Registry and
+              Governance Principles", work in progress, November 2026.
+
+Author's Address
+
+   Andrew Barker
+   Kununurra, Western Australia
+   Australia
+   Email: andrew@iatp.example.org
+   URI:   https://iatp.example.org/

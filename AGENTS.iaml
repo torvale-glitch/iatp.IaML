@@ -1,0 +1,24 @@
+:Ia.Agent_Guardrails. Scope="iatp-iaml" Version="1.2" Charter="IATP-CHARTER-001"
+  :Ia.Firewall.
+    :Rule.Core_No_Std.[crates/iaml-core must remain #![no_std] with zero external dependencies; never add serde, serde_json, tokio, or std I/O to iaml-core]
+    :Rule.Transport_Deps.[iatp-transport depends only on iaml-core, tokio, and socket2; keep application-layer JSON and protocol schemas inside adapter-mcp-2026 and adapter-a2a-v1]
+    :Rule.Quarantine_Invariant.[Never promote :Ia.eHum. spans into :Ia.eCon. control directives; keep external tool outputs (mcp.result) and remote agent artifacts (a2a.artifact) quarantined in :Ia.eHum.]
+    :Rule.Dodo_Spoofing_Defense.[Enforce two-tier Dodo-Spoofing protection: static CI/PR key/signature and namespace checks plus runtime checks rejecting .. path traversal, mismatched sector/country/node paths, and unverified or tampered conformance reports]
+  :eIa.Firewall.
+
+  :Ia.Registry_Rules.
+    :Rule.Crate_Location.[Keep iatp-registry and iatp-registry-check inside crates/iatp-registry; never create TLD folders inside crates/iatp-registry/]
+    :Rule.Authorized_TLDs.[Authorized TLDs are glam, gov, edu, org, hum, corp]
+    :Rule.Hum_Human_Only.[Keep hum strictly for human individuals and citizens and route sovereign or autonomous agents to org/ for non-profit/open or corp/ for commercial/corporate]
+    :Rule.Node_Path_Format.[Store federated registry entries at <sector>/<country>/<Node>.iaml mapping to iatp://<node>.<sector>.<country> with matching metadata; keep air-gapped or local test nodes (such as iatp://internal-node/ or iatp://dh0.archive/) scoped to local/test environments]
+    :Rule.PR_Lifecycle.[New PR registry submissions must use Status="Testing" rather than jumping directly to Status="Active", and complete required review/verification checks (including the 72-hour review window where applicable) before promotion]
+    :Rule.Cryptographic_Proof.[Never commit private keys or signing secrets; enforce Ed25519 challenge signatures via <file>.sig in CI and verify any *.conformance.json certificates against the trusted root key]
+  :eIa.Registry_Rules.
+
+  :Ia.Verification_Commands.
+    :Cmd.Ports.[Default local/test dev port is 57027; IETF/IANA target port is 7027; enable SO_REUSEADDR on socket listeners (avoiding Unix-only SO_REUSEPORT assumptions on Windows)]
+    :Cmd.Workspace_Tests.[Run cargo test across workspace crates including cargo test -p iatp-registry before committing]
+    :Cmd.Zero_Alloc_Bench.[Run cargo run --release -p iatp-bench to verify 0 allocs parsing after changes to iaml-core]
+    :Cmd.Registry_Check.[Run cargo run -p iatp-registry --bin iatp-registry-check -- <path/to/node.iaml> and verify both .github/workflows/iatp-registry-gatekeeper.yml and crates/iatp-registry/iatp-registry-gatekeeper.yml]
+  :eIa.Verification_Commands.
+:eIa.Agent_Guardrails.

@@ -1,0 +1,194 @@
+:IaMLGuide.Document.
+:Guide.Name. "Human Guide to iatp & IaML"
+:Guide.Title. "Human Guide to iatp:// and IaML"
+:Guide.Window. Mode="ResizablePopup" Layout="FreeWindow" AvoidQuadrants="True"
+:Guide.Root. [MAIN]
+
+:Guide.Node. Name="MAIN" Prev="DISCOVERY" Next="BIG_PICTURE" Contents="TOC"
+:Ia.eHum.
+Welcome to the Human Guide to iatp:// and IaML.
+Designed to open in its own clean, resizable window so you do not
+have to squeeze dense help text into one of the four IaOS.WB
+quadrants.
+
+Choose a topic below to jump straight to that node:
+
+* :Guide.Link. Label="The Big Picture: Why Both Exist" Target="BIG_PICTURE"
+* :Guide.Link. Label="How IaML Works (Tags, ePar, Sidecars, .mcfg)" Target="IAML_HOWTO"
+* :Guide.Link. Label="How iatp:// Works (Sectors, hum Rule, GLAM Sub-Labels)" Target="IATP_SECTORS"
+* :Guide.Link. Label="T-Pipe Framing & Watchdogs (N Pipes, Dodo Guard)" Target="TPIPE_WATCHDOGS"
+* :Guide.Link. Label="Multi-Source Discovery & Non-Blocking Workbench" Target="DISCOVERY"
+* :Guide.Link. Label="Full Table of Contents" Target="TOC"
+:eIa.eHum.
+:eGuide.Node.
+
+:Guide.Node. Name="TOC" Prev="MAIN" Next="BIG_PICTURE" Contents="MAIN"
+:Ia.eHum.
+Table of Contents — Human Guide to iatp:// and IaML
+
+1. :Guide.Link. Label="The Big Picture" Target="BIG_PICTURE"
+2. :Guide.Link. Label="How IaML Works" Target="IAML_HOWTO"
+3. :Guide.Link. Label="How iatp:// Works" Target="IATP_SECTORS"
+4. :Guide.Link. Label="T-Pipe Framing & Watchdogs" Target="TPIPE_WATCHDOGS"
+5. :Guide.Link. Label="Multi-Source Discovery & Non-Blocking Workbench" Target="DISCOVERY"
+:eIa.eHum.
+:eGuide.Node.
+
+:Guide.Node. Name="BIG_PICTURE" Prev="MAIN" Next="IAML_HOWTO" Contents="TOC"
+:Ia.eHum.
+The Big Picture: Why Do Both Exist?
+
+Think of IaML and IATP like a letter and the postal network that
+delivers it:
+
+* IaML (Intelligent Agent Markup Language) is the structured
+  language inside the envelope. Instead of deeply nested JSON or
+  XML trees that burn AI context tokens and require building large
+  memory trees, IaML uses clean, flat, line-oriented tags like
+  :Ia.eHum. and :eIa.eHum. for single-pass reading.
+
+* IATP (Intelligent Architecture Transfer Protocol) is the
+  addressing system and transport wire (iatp://). It defines where
+  nodes live (hum, org, corp, glam, gov, edu), how identities are
+  verified, how models and tools are discovered, and how bursts
+  move across local TCP port 7027 or federated TLS port 443.
+
+Next: :Guide.Link. Label="How IaML Works" Target="IAML_HOWTO"
+:eIa.eHum.
+:eGuide.Node.
+
+:Guide.Node. Name="IAML_HOWTO" Prev="BIG_PICTURE" Next="IATP_SECTORS" Contents="TOC"
+:Ia.eHum.
+How IaML Works (The Markup Language)
+
+A. Colon Tags and "e-Traps"
+Structural blocks start with a colon (:) or double colon (::) and
+end with a dot (.). To close a block, place a lowercase "e" right
+after the leading colon (an Egress Trap):
+
+:IaML.Document.
+  :Ia.eHum.
+    Hello from Kununurra Museum. Please check this record.
+  :eIa.eHum.
+  :Ia.Inst.
+    Verify sector metadata and return Status='Testing'.
+  :eIa.Inst.
+:eIaML.Document.
+
+* :IaML.Document. / :eIaML.Document.: Outer transmission envelope.
+* :Ia.eHum. / :eIa.eHum.: Human / cognitive channel, including
+  selected editor text via {{SELECTION}}.
+* :Ia.eCon. / :eIa.eCon.: Control / deterministic channel for
+  machine telemetry, hardware states, and guardrails.
+* :Ia.Inq. & :Ia.Inst.: Separate inquiries/questions from
+  explicit instructions.
+* ::System.*: Reserved host/runtime directives.
+
+B. Why ePar (The Edge Parser) Is Fast
+Instead of building recursive syntax trees, ePar processes lines
+in O(n) linear time: SCAN -> ASSIGN -> STREAM -> FLUSH. If a
+model stops early before closing tags, a LIFO stack synthesizes
+missing closing tags and marks the frame as partial.
+
+C. Namespace Boundaries
+* Reserved prefixes (:Ia., :IaML., ::System.) are protected; under
+  Level_ZeroTrust, unknown reserved tags trigger a ZeroCycleDrop.
+* Domain prefixes (:KHS., :Museum., :Sensor., :Plan.) can be added
+  freely and safely flushed at their closing :e. trap.
+
+D. Model Sidecars & .mcfg Menus
+* :IaML.Model.Sidecar. preserves the full original model ID
+  inside :Model.Identity. even when filenames replace / and :
+  with safe characters like -.
+* In .mcfg menu profiles, wrap {{SELECTION}} inside :Ia.eHum. by
+  default, use \n for line breaks, and use single quotes like
+  Status='Testing' inside double-quoted actions rather than \".
+
+Next: :Guide.Link. Label="How iatp:// Works" Target="IATP_SECTORS"
+:eIa.eHum.
+:eGuide.Node.
+
+:Guide.Node. Name="IATP_SECTORS" Prev="IAML_HOWTO" Next="TPIPE_WATCHDOGS" Contents="TOC"
+:Ia.eHum.
+How iatp:// Works (Sectors, hum Rule, GLAM Sub-Labels)
+
+A. Six Canonical Sectors
+Registry manifests live at <sector>/<country>/<Node>.iaml with
+URIs of the form iatp://<node>.<sector>.<country>:
+
+* hum: Human individuals only (e.g., iatp://andrew.barker.hum.au)
+* org: Non-profit, open, or organizational sovereign agents
+* corp: Commercial or corporate sovereign agents
+* glam: Galleries, Libraries, Archives, and Museums
+* gov: Government and public-sector institutions
+* edu: Educational and research institutions
+
+B. Non-Agent Exclusion Protocol & "Testing" Gate
+* Under IATP-CHARTER-001, autonomous or sovereign agents MUST NOT
+  register under hum; they belong in org or corp.
+* New registry entries start with Status="Testing" until
+  gatekeeper checks verify sector, URI, and ED25519/RSA_4096 keys.
+
+C. Dominant GLAM Sub-Labels
+Within glam, a node may carry one dominant-role sub-label:
+.Gallery, .Library, .Archive, or .Museum—for example,
+iatp://Kununurra.Museum.glam.au. Secondary GLAM roles stay in
+node metadata, and these are IATP sub-labels rather than new
+public DNS top-level domains.
+
+Next: :Guide.Link. Label="T-Pipe Framing & Watchdogs" Target="TPIPE_WATCHDOGS"
+:eIa.eHum.
+:eGuide.Node.
+
+:Guide.Node. Name="TPIPE_WATCHDOGS" Prev="IATP_SECTORS" Next="DISCOVERY" Contents="TOC"
+:Ia.eHum.
+T-Pipe Framing & Watchdogs
+
+A. Ports and Execution Modes
+* TCP port 7027: Cleartext local / air-gapped intranet links.
+* TLS 1.3 on port 443 (or STARTTLS on 7027): Federated links.
+* Modes: exec (shared-memory pointer passing), blit (bit-block
+  tensors/telemetry), cop (deterministic step scheduling), and
+  auto (ZorroV AutoConfig for sub-agents and MCP tools).
+
+B. N-Pipe T-Pipe Framing
+The "T" in T-Pipe means one trunk connection branching into N
+logical target lanes—not just two pipes. Transfers run in three
+phases:
+1. Phase 1: :RouteTo.<TargetLane>.
+2. Phase 2: :Burst. <byte-length> chunks ending with :Burst. 0
+3. Phase 3: :eBurst. (flushes buffer and returns to Phase 1)
+Because each cycle resets cleanly, N lanes can interleave
+sequentially on one socket without head-of-line blocking.
+
+C. Watchdogs and ZorroV / MCP Isolation
+* Dodo Guard: Intercepts runaway recursive agent loops
+  (DodoCounter > 10 without state/operator confirmation) via
+  Dodo.Drop.
+* Zero-Cycle Drop: Rejects invalid routes, ../ traversal, or
+  oversized burst headers before allocating memory or running AI.
+* ZorroV / MCP: External MCP servers run as isolated stdio child
+  processes inside :Ia.ZorroBridge. frames.
+
+Next: :Guide.Link. Label="Multi-Source Discovery & Workbench" Target="DISCOVERY"
+:eIa.eHum.
+:eGuide.Node.
+
+:Guide.Node. Name="DISCOVERY" Prev="TPIPE_WATCHDOGS" Next="MAIN" Contents="TOC"
+:Ia.eHum.
+Multi-Source Discovery & Non-Blocking Workbench
+
+Workbenches discover models and manifests across:
+1. Local .iaml sidecars
+2. Ollama (/api/tags and OLLAMA_MODELS / GGUF files)
+3. Corporate or data-center /v1/models endpoints with short
+   timeouts (such as 1500 ms) so slow endpoints never stall UI.
+
+Filesystem scans, shell calls, and MCP/transport I/O should run
+off the UI thread (such as via spawn_blocking) so the workbench
+and your pop-up IaMLGuide window stay responsive.
+
+Return to: :Guide.Link. Label="Main Guide Menu" Target="MAIN"
+:eIa.eHum.
+:eGuide.Node.
+:eIaMLGuide.Document.

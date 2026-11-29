@@ -1,0 +1,6 @@
+:IaML.Model.Sidecar.
+  :Model.Identity. "hf.co/AtomicChat/gemma-4-12b-it-GGUF:UD-Q4_K_XL"
+  :Date.Sensed. "2026-11-26"
+  :Status. "MOUNTED"
+  :Type. "Sovereign Cognitive Weights"
+:eIaML.Model.Sidecar.

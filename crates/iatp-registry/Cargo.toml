@@ -10,3 +10,4 @@ path = "src/bin/check.rs"
 
 [dependencies]
 iaml-core = { path = "../iaml-core" }
+ed25519-dalek = "3.0.0"

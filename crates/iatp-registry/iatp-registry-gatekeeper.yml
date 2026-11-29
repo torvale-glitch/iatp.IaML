@@ -7,25 +7,60 @@ on:
       - 'gov/**/*.iaml'
       - 'edu/**/*.iaml'
       - 'org/**/*.iaml'
-      - 'ind/**/*.iaml'
+      - 'hum/**/*.iaml'
       - 'corp/**/*.iaml'
 
 jobs:
   dodo-scanner-verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout PR branch
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
 
+      - name: Cache Cargo dependencies and build artifacts
+        uses: Swatinem/rust-cache@v2
+
       - name: Run Dodo Scanner Registry Gatekeeper on changed .iaml files
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          CHANGED_FILES=$(git diff --name-only --diff-filter=AM origin/${{ github.base_ref }}...HEAD -- '*.iaml')
+          set -euo pipefail
+
+          CHANGED_FILES=$(git diff --name-only --diff-filter=AM "$BASE_SHA" "$HEAD_SHA" -- '*.iaml')
           if [ -z "$CHANGED_FILES" ]; then
             echo "No .iaml registry entries modified."
             exit 0
           fi
-          cargo run --release --bin iatp-registry-check -- $CHANGED_FILES
+
+          FAILED=0
+          while IFS= read -r file; do
+            [ -z "$file" ] && continue
+            SIG_FILE="${file}.sig"
+            CHALLENGE="iatp-pr:${PR_NUMBER}:${HEAD_SHA}:${file}"
+
+            if [ -f "$SIG_FILE" ]; then
+              SIG_HEX=$(tr -d '[:space:]' < "$SIG_FILE")
+              if ! cargo run --release --bin iatp-registry-check -- \
+                --challenge "$CHALLENGE" \
+                --signature "$SIG_HEX" \
+                "$file"; then
+                FAILED=1
+              fi
+            else
+              # Uncomment the next two lines if you want to require a <file>.sig companion file on every PR:
+              echo "[FATAL REJECTION] Missing signature file: $SIG_FILE"
+              FAILED=1
+              if ! cargo run --release --bin iatp-registry-check -- "$file"; then
+                FAILED=1
+              fi
+            fi
+          done <<< "$CHANGED_FILES"
+
+          exit "$FAILED"

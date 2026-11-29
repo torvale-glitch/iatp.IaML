@@ -1,0 +1,26 @@
+:IaML.Document.
+:IaML.Head.
+:Ia.Identity.$$IATP_IaML_Root_Manifest$$:Ia.Charter.[IATP-CHARTER-001]
+:Ia.Security.Profile. Level="Level_ZeroTrust"
+:eIa.Security.Profile.
+:eIaML.Head.:IaML.Body.
+:Ia.eHum.
+Intelligent Architecture Transfer Protocol (IATP/1.0) and
+Intelligent Agent Markup Language (IaML/2.1) Specification Suite.  Documentation & Specifications:
+  - Human-Readable Architecture Guide: ARCHITECTURE.md
+  - IATP Transport & Registry Draft:  draft-barker-iatp-transport-01.txt
+  - IaML Syntax & Profile Draft:      draft-barker-iaml-syntax-01.txt
+:eIa.eHum.
+
+:Ia.eCon.
+  :Doc.HumanGuide. "ARCHITECTURE.md"
+  :Spec.Transport. "draft-barker-iatp-transport-01.txt"
+  :Spec.Syntax.    "draft-barker-iaml-syntax-01.txt"
+  :Registry.Sectors. "hum, org, corp, glam, gov, edu"
+  :Registry.GLAM.SubLabels. ".Gallery, .Library, .Archive, .Museum"
+  :Transport.Ports. "TCP/7027 (Local), TLS/443 (Federated)"
+  :Status. "Active"
+:eIa.eCon.
+
+:eIaML.Body.
+:eIaML.Document.

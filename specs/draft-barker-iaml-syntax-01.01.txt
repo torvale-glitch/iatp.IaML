@@ -1,0 +1,236 @@
+Internet Engineering Task Force                                A. Barker
+Internet-Draft                                              Individual
+Intended status: Informational                               27 Nov 2026
+Expires: 27 May 2027
+
+              Intelligent Agent Markup Language (IaML/2.1) Syntax
+                    draft-barker-iaml-syntax-01.txt
+
+Abstract
+
+   This document specifies Revision 01 of the Intelligent Agent Markup
+   Language (IaML/2.1) syntax for structured thought-units, model
+   sidecar manifests, and menu configuration (.mcfg) profiles used in
+   IaOS Workbench and IATP/1.0 environments. Building on Revision 00,
+   this draft formalizes document and thought-unit blocks
+   (:IaML.Document., :Ia.eHum., :Ia.Inq., :Ia.Inst., and eCon
+   constraint guardrails), model sidecar blocks
+   (:IaML.Model.Sidecar.), and .mcfg menu profile syntax including
+   {{SELECTION}} wrapping and backslash-escaping rules.
+
+Status of This Memo
+
+   This Internet-Draft is submitted in full conformance with the
+   provisions of BCP 78 and BCP 79.
+
+ Internet-Drafts are working documents of the Internet Engineering Task
+   Force (IETF). Note that other groups may also distribute working
+   documents as Internet-Drafts. The list of current Internet-Drafts is
+   at https://datatracker.ietf.org/drafts/current/.
+
+   Internet-Drafts are draft documents valid for a maximum of six months
+   and may be updated, replaced, or obsoleted by other documents at any
+   time. It is inappropriate to use Internet-Drafts as reference
+   material or to cite them other than as "work in progress."
+
+   This Internet-Draft will expire on 27 May 2027.
+
+Copyright Notice
+
+   Copyright (c) 2026 IETF Trust and the persons identified as the
+   document authors. All rights reserved.
+
+   This document is subject to BCP 78 and the IETF Trust's Legal
+   Provisions Relating to IETF Documents
+   (https://trustee.ietf.org/license-info) in effect on the date of
+   publication of this document. Please review these documents
+   carefully, as they describe your rights and restrictions with respect
+   to this document. Code Components extracted from this document must
+   include Revised BSD License text as described in Section 4.e of the
+   Trust Legal Provisions and are provided without warranty as
+   described in the Revised BSD License.
+
+Table of Contents
+
+   1.  Introduction  . . . . . . . . . . . . . . . . . . . . . . . .   2
+     1.1.  Terminology and Normative Language  . . . . . . . . . . .   2
+     1.2.  Summary of Changes in Revision 01 . . . . . . . . . . . .   2
+   2.  Document and Thought-Unit Syntax  . . . . . . . . . . . . . .   3
+     2.1.  Document Envelope (:IaML.Document.) . . . . . . . . . . .   3
+     2.2.  Human Context and Selection Wrapping (:Ia.eHum.)  . . .   3
+     2.3.  Inquiry, Instruction, and Constraint Blocks  . . . . . .   3
+   3.  Model Sidecar Manifests (:IaML.Model.Sidecar.)  . . . . . .   4
+   4.  Menu Configuration Profiles (.mcfg)   . . . . . . . . . . .   5
+     4.1.  Profile Header, Menus, Items, and Actions  . . . . . . .   5
+     4.2.  Selection Wrapping ({{SELECTION}})  . . . . . . . . . . .  5
+     4.3.  Newlines and Escaping Rules . . . . . . . . . . . . . . .   6
+   5.  Security Considerations . . . . . . . . . . . . . . . . . . .   6
+   6.  IANA Considerations . . . . . . . . . . . . . . . . . . . . .   7
+   7.  References  . . . . . . . . . . . . . . . . . . . . . . . . .   7
+     7.1.  Normative References  . . . . . . . . . . . . . . . . . .   7
+     7.2.  Informative References  . . . . . . . . . . . . . . . . .   7
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .   7
+
+1.  Introduction
+
+   The Intelligent Agent Markup Language (IaML/2.1) provides a
+   human-readable, colon-delimited structural notation for organizing
+   prompts, thought-units, model metadata, and interactive menu actions
+   across agent and human-aligned workflows governed by
+   [IATP-CHARTER-001].
+
+1.1.  Terminology and Normative Language
+
+   The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+   "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and
+   "OPTIONAL" in this document are to be interpreted as described in
+   BCP 14 [RFC2119] [RFC8174] when, and only when, they appear in all
+   capitals, as shown here.
+
+1.2.  Summary of Changes in Revision 01
+
+   This revision updates draft-barker-iaml-syntax-00 with syntax and
+   tooling conventions established in IaOS Workbench:
+
+   o  Formalized document and thought-unit blocks (:IaML.Document.,
+      :Ia.eHum., :Ia.Inq., :Ia.Inst., and eCon constraint guardrails).
+
+   o  Defined the :IaML.Model.Sidecar. manifest structure for discovered
+      models.
+
+   o  Specified .mcfg profile syntax, default {{SELECTION}} wrapping,
+      and newline/escaping rules to prevent truncation in action
+      strings.
+
+2.  Document and Thought-Unit Syntax
+
+2.1.  Document Envelope (:IaML.Document.)
+
+   Structured IaML payloads are enclosed between an opening
+   ":IaML.Document." tag and a closing ":eIaML.Document." tag:
+
+     :IaML.Document.
+       ...
+     :eIaML.Document.
+
+2.2.  Human Context and Selection Wrapping (:Ia.eHum.)
+
+   Human-provided context or highlighted editor text in thought-unit
+   streams SHOULD be enclosed within ":Ia.eHum." and ":eIa.eHum.".
+   In menu-driven templates, implementations SHOULD wrap selected text
+   via the "{{SELECTION}}" placeholder inside ":Ia.eHum." so selected
+   content is preserved explicitly during execution or insertion.
+
+2.3.  Inquiry, Instruction, and Constraint Blocks
+
+   IaML supports modular blocks within a document or thought-unit:
+
+   o  ":Ia.Inq." ... ":eIa.Inq." encloses an inquiry or minting
+      request.
+
+   o  ":Ia.Inst." ... ":eIa.Inst." separates the task instruction and
+      output constraints from raw source text.
+
+   o  Constraint blocks or fields (such as "eCon") MAY specify explicit
+      guardrails (for example, forbidding unapproved external tool
+      execution or enforcing human-only "hum" rules).
+
+3.  Model Sidecar Manifests (:IaML.Model.Sidecar.)
+
+   When a model is discovered or mounted, a sidecar manifest MAY be
+   recorded in IaML using ":IaML.Model.Sidecar." and
+   ":eIaML.Model.Sidecar.":
+
+     :IaML.Model.Sidecar.
+       :Model.Identity.
+         "hf.co/AtomicChat/gemma-4-12b-it-GGUF:UD-Q4_K_XL"
+       :Date.Sensed. "2026-11-27"
+       :Status. "MOUNTED"
+       :Type. "Sovereign Cognitive Weights"
+     :eIaML.Model.Sidecar.
+
+   The ":Model.Identity." field SHOULD preserve the full original model
+   identifier even when the sidecar filename replaces path or tag
+   separators with safe characters.
+
+4.  Menu Configuration Profiles (.mcfg)
+
+4.1.  Profile Header, Menus, Items, and Actions
+
+   Interactive workbench menu profiles are expressed in IaML menu
+   configuration (".mcfg") files using:
+
+   o  ":IaML.MenuConfig.Profile." and ":Profile.Identity. \"...\"" to
+      identify the profile.
+
+   o  ":Menu. \"...\"" to group related commands.
+
+   o  ":Item. \"...\"" to define a menu entry, optionally paired with
+      ":Shortcut. \"...\"".
+
+   o  ":Action. -> :<Command>. \"...\"" to bind an action such as
+      ":TextInsert.", ":RunPrompt.", or ":ZorroV.Hotplug.".
+
+4.2.  Selection Wrapping ({{SELECTION}})
+
+   Workflow and registry-minting menu items SHOULD include
+   "{{SELECTION}}" inside ":Ia.eHum." by default so highlighting text
+   in the editor automatically passes that text into the prompt or
+   inserted template without extra manual steps.
+
+4.3.  Newlines and Escaping Rules
+
+   Implementations parsing quoted ":Action. -> :... " strings in
+   ".mcfg" files can experience line truncation or parser confusion if
+   escaped double quotes ("\\\"") or stray backslashes appear inside
+   quoted action payloads:
+
+   o  Authors SHOULD use "\n" escape sequences to represent line breaks
+      inside quoted action strings rather than raw unescaped newlines
+      or trailing backslashes.
+
+   o  Authors SHOULD avoid "\\\"" inside ":Action. -> :... " strings and
+      SHOULD prefer single quotes (for example, Status='Testing')
+      inside double-quoted action strings so parsers do not terminate
+      or truncate the string at a backslash.
+
+5.  Security Considerations
+
+   Because ".mcfg" actions can trigger ":RunPrompt." or
+   ":ZorroV.Hotplug." operations, menu profile files SHOULD be treated
+   as trusted configuration and reviewed before loading from untrusted
+   sources. Clear separation between ":Ia.eHum." input data and
+   ":Ia.Inst." instructions helps reduce prompt or instruction
+   ambiguity.
+
+6.  IANA Considerations
+
+   This document makes no request of IANA.
+
+7.  References
+
+7.1.  Normative References
+
+   [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
+              Requirement Levels", BCP 14, RFC 2119,
+              DOI 10.17487/RFC2119, March 1997,
+              <https://www.rfc-editor.org/info/rfc2119>.
+
+   [RFC8174]  Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC
+              2119 Key Words", BCP 14, RFC 8174, DOI 10.17487/RFC8174,
+              May 2017, <https://www.rfc-editor.org/info/rfc8174>.
+
+7.2.  Informative References
+
+   [IATP-CHARTER-001]
+              Barker, A., "IATP Charter 001: Sovereign Registry and
+              Governance Principles", work in progress, November 2026.
+
+Author's Address
+
+   Andrew Barker
+   PO Box 790
+   Kununurra, Western Australia
+   Australia 6743
+   Email: andrew@iatp.example.org
+   URI:   https://iatp.example.org/
