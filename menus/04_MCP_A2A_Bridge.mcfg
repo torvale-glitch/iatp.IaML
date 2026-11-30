@@ -13,12 +13,21 @@
 :Action. -> :ZorroV.MCP. "./tools/mcp_echo|{'jsonrpc':'2.0','id':1,'method':'tools/list','params':{}}"
 
 :Item. "Fire Sample ZorroV.MCP Call (iaml.echo_audit)"
-:Action. -> :ZorroV.MCP.  "./tools/mcp_echo|{'jsonrpc':'2.0','id':2,'method':'tools/call','params':{'name':'iaml.echo_audit','arguments':{'payload':'probe-check-01'}}}"
+:Action. -> :ZorroV.MCP. "./tools/mcp_echo|{'jsonrpc':'2.0','id':2,'method':'tools/call','params':{'name':'iaml.echo_audit','arguments':{'payload':'probe-check-01'}}}"
 
-:Menu. "A2A Handoff"
+:Item. "ALL IaMLGuides"
+:Action. -> :SubMenu.Dynamic. "list_iaml_guides|:Guide.Open."
+
+:Menu. "A2A Handoff & Test Endpoints"
 :Item. "Insert Agent-to-Agent Delegation Packet"
 :Shortcut. "Ctrl+A"
 :Action. -> :TextInsert. ":IaML.A2A.Envelope.\n  :A2A.Version. '1.0'\n  :Sender.Node. 'local://iaos.workbench'\n  :Target.Capability. '{{CURSOR}}reasoning.audit'\n  :Ia.eHum.\n    {{SELECTION}}\n  :eIa.eHum.\n  :Ia.Inst.\n    Process the :Ia.eHum. context and return a deterministic JSON verification payload.\n  :eIa.Inst.\n:eIaML.A2A.Envelope."
 
 :Item. "1-Click Validate & Translate Selection to A2A Packet"
 :Action. -> :RunPrompt. ":IaML.Document.\n  :Ia.eHum.\n    {{SELECTION}}\n  :eIa.eHum.\n  :Ia.Inst.\n    Convert the request inside :Ia.eHum. into a valid :IaML.A2A.Envelope. packet with explicit :Target.Capability., quarantined :Ia.eHum. payload, and deterministic :Ia.Inst. output schema.\n  :eIa.Inst.\n:eIaML.Document."
+
+:Item. "Insert Bounded Delegation & Non-Transferable Trust Block"
+:Action. -> :TextInsert. ":IaML.Delegation.Bounds.\n  :Purpose. '{{CURSOR}}bounded-task'\n  :TrustTransfer. 'FORBIDDEN_AUTOMATIC'\n  :PolicyRef. 'opaque://policy-check-required'\n:eIaML.Delegation.Bounds."
+
+:Item. "Insert Port 57027 Interim Test Endpoint Snippet"
+:Action. -> :TextInsert. "iatp://127.0.0.1:57027/{{CURSOR}}test-node\n"

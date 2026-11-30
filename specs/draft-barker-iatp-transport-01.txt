@@ -1,7 +1,7 @@
-Network Working Group                                          A. Barker
+Network Working Group                                         A. Barker
 Internet-Draft                                         Kununurra Museum
-Intended status: Experimental                           27 November 2026
-Expires: 31 May 2027
+Intended status: Experimental                          30 November 2026
+Expires: 3 June 2027
 
 
        Intelligent Architecture Transfer Protocol (IATP/1.0)
@@ -33,9 +33,9 @@ Status of This Memo
    This Internet-Draft is submitted in full conformance with the
    provisions of BCP 78 and BCP 79.
 
-   Internet-Drafts are working documents of the Internet Engineering
-   Task Force (IETF).  Note that other groups may also distribute
-   working documents as Internet-Drafts.  The list of current Internet-
+ Internet-Drafts are working documents of the Internet Engineering
+ Task Force (IETF).  Note that other groups may also distribute working
+   documents as Internet-Drafts.  The list of current Internet-
    Drafts is at https://datatracker.ietf.org/drafts/current/.
 
    Internet-Drafts are draft documents valid for a maximum of six months
@@ -43,7 +43,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 31 May 2027.
+   This Internet-Draft will expire on 3 June 2027.
 
 
 Copyright Notice
@@ -173,7 +173,7 @@ Table of Contents
       timeouts and identifier sanitization.
 
    o  Documented non-blocking runtime execution and gatekeeper node
-      verification rules, and updated expiration to 31 May 2027.
+      verification rules, and updated expiration to 3 June 2027.
 
 
 2.  URI Scheme and Addressing ("iatp://")
@@ -326,7 +326,7 @@ Table of Contents
    intranet links where physical or VLAN isolation is guaranteed.  For
    all federated or wide-area connections, IATP MUST operate over TLS
    1.3 [RFC9846] on TCP port 443 (or port 7027 with explicit STARTTLS
-   upgrade).
+   upgrade).  Interim local testing MAY use TCP port 57027.
 
 
 4.2.  Capability and Security Posture Negotiation
@@ -597,7 +597,7 @@ Table of Contents
 10.2. Registration of TCP Port 7027
 
    In accordance with [RFC6335], this document requests IANA assignment
-   of TCP port 7027:
+   of TCP port 7027 (interim local testing MAY use port 57027):
 
    *  Service Name: iatp
    *  Transport Protocol: TCP
@@ -657,9 +657,8 @@ Table of Contents
 Author's Address
 
    Andrew Barker
-   Kununurra Museum / Kununurra Historical Society Inc.
-   PO Box 77
+   Kununurra Museum run by the Kununurra Historical Society Inc.
    Kununurra, WA
    Australia
    Email: tor.vale@gmail.com
-   Expires: 31 May 2027
+   Expires: 3 June 2027

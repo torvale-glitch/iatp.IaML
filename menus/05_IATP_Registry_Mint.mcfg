@@ -18,10 +18,19 @@
 :Shortcut. "Ctrl+Shift+S"
 :Action. -> :TextInsert. ":IaML.Document.\n  :Ia.eHum.\n    {{SELECTION}}\n  :eIa.eHum.\n  :Ia.Inst.\n    Mint a new sector registry node under <glam|gov|edu>/<country>/<Node>.iaml (iatp://<node>.<sector>.<country>) with Status='Testing' and standard IATP node metadata.\n  :eIa.Inst.\n:eIaML.Document."
 
+:Item. "Insert GLAM Institutional Node Template (.Gallery/.Library/.Archive/.Museum)"
+:Action. -> :TextInsert. ":IaML.Document.\n  :Ia.eHum.\n    {{SELECTION}}\n  :eIa.eHum.\n  :Ia.Inst.\n    Mint a new GLAM institutional registry node under glam/<country>/<Node>.iaml (iatp://<node>.glam.<country>) with GLAM sub-label ({{CURSOR}}.Gallery | .Library | .Archive | .Museum), Status='Testing', and standard IATP node metadata.\n  :eIa.Inst.\n:eIaML.Document."
+
+:Item. "ALL IaMLGuides"
+:Action. -> :SubMenu.Dynamic. "list_iaml_guides|:Guide.Open."
+
 :Menu. "Registry Gatekeeper & Folders"
 :Item. "Run Gatekeeper & TLD Audit on Selection"
 :Shortcut. "Ctrl+Shift+V"
 :Action. -> :RunPrompt. ":IaML.Document.\n  :Ia.eHum.\n    {{SELECTION}}\n  :eIa.eHum.\n  :Ia.Inst.\n    Audit this registry node or IATP change against IATP-CHARTER-001: verify canonical TLD (glam, gov, edu, org, hum, corp), confirm hum is human-only, confirm autonomous agents use org or corp, check <sector>/<country>/<Node>.iaml path and iatp://<node>.<sector>.<country> URI, and verify Status='Testing' for new submissions.\n  :eIa.Inst.\n:eIaML.Document."
+
+:Item. "Audit Registry Status Transition (Testing -> Active)"
+:Action. -> :RunPrompt. ":IaML.Document.\n  :Ia.eHum.\n    {{SELECTION}}\n  :eIa.eHum.\n  :Ia.Inst.\n    Review the registry node entry in :Ia.eHum. for readiness to advance from Status='Testing' to active/production status under IATP-CHARTER-001, checking key algorithm, network route, contact, and charter compliance.\n  :eIa.Inst.\n:eIaML.Document."
 
 :Item. "Browse Registry Root via ZorroV Hotplug"
 :Action. -> :ZorroV.Hotplug. "."

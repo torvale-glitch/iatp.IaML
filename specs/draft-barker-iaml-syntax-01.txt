@@ -1,7 +1,7 @@
-Network Working Group                                          A. Barker
+Network Working Group                                         A. Barker
 Internet-Draft                                         Kununurra Museum
-Intended status: Experimental                           27 November 2026
-Expires: 31 May 2027
+Intended status: Experimental                          30 November 2026
+Expires: 3 June 2027
 
 
           Intelligent Agent Markup Language (IaML/2.1) Syntax
@@ -36,12 +36,12 @@ Status of This Memo
    documents as Internet-Drafts.  The list of current Internet-
    Drafts is at https://datatracker.ietf.org/drafts/current/.
 
-  Internet-Drafts are draft documents valid for a maximum of six months
+   Internet-Drafts are draft documents valid for a maximum of six months
    and may be updated, replaced, or obsoleted by other documents at any
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 31 May 2027.
+   This Internet-Draft will expire on 3 June 2027.
 
 
 Copyright Notice
@@ -162,7 +162,7 @@ Table of Contents
       and newline/backslash escaping rules to prevent truncation.
 
    o  Aligned governance references with [IATP-CHARTER-001] and
-      updated the revision expiration date to 31 May 2027.
+      updated the revision expiration date to 3 June 2027.
 
 
 2.  Lexical and Syntactic Grammar (ABNF)
@@ -657,14 +657,14 @@ Table of Contents
    [IATP-TRANS]
               Barker, A., "Intelligent Architecture Transfer Protocol
               (IATP/1.0)", Work in Progress,
-              draft-barker-iatp-transport-00, 2026.
+              draft-barker-iatp-transport-01, 2026.
 
 
 Author's Address
 
    Andrew Barker
-   Kununurra Museum / Kununurra Historical Society Inc.
+   Kununurra Museum run by the Kununurra Historical Society Inc.
    Kununurra, WA
    Australia
    Email: tor.vale@gmail.com
-   Expires: 31 May 2027
+   Expires: 3 June 2027

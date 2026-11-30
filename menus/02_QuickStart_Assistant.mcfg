@@ -6,10 +6,6 @@
 :Item. "ALL IaMLGuides"
 :Action. -> :SubMenu.Dynamic. "list_iaml_guides|:Guide.Open."
 
-:Item. "Open Human Guide to iatp://IaML"
-:Shortcut. "Ctrl+H"
-:Action. -> :Guide.Open. "Human_Guide_to_iatp_and_IaML.guide"
-
 :Item. "Open IaML QuickStart Guide"
 :Shortcut. "Ctrl+G"
 :Action. -> :Guide.Open. "IaML_QuickStart.guide"
@@ -56,5 +52,6 @@
 :Menu. "Workspace"
 :Item. "Browse Local Docs Folder"
 :Action. -> :ZorroV.Hotplug. "docs"
+
 :Item. "Browse Saved Prompts Folder"
-:Action. -> :ZorroV.Hotplug. "prompts"[cite: 5]
+:Action. -> :ZorroV.Hotplug. "prompts"
