@@ -1,0 +1,23 @@
+:Menu. "Node > Runtime"
+:Item. "Inspect Learning Matrix"
+:Action. -> :ZorroV. "learning"
+
+:Item. "Inspect Mounted Models"
+:Action. -> :ZorroV. "models"
+
+:Item. "Inspect Menu Profiles"
+:Action. -> :ZorroV. "menus"
+
+:Menu. "Node > Diagnostics"
+:Item. "Audit Selection (Wire, Loop & kWh)"
+:Action. -> :RunPrompt. "Evaluate the following benchmark or audit output for IATP/1.0 + IaML/2.1 using the two-part savings model (ePar O(n) + T-Pipe framing/byte savings, Dodo Guard >10 nested cycle drops and zero-cycle drops, and local/edge vs remote execution). Flag any Status='Testing' entries or unmeasured assumptions:\n\n{{SELECTION}}"
+
+:Item. "Simulate Dodo Guard Cycle Check"
+:Action. -> :RunPrompt. "Evaluate this routing or delegation sequence against IATP/1.0 Dodo Guard rules (DodoCounter >10 nested cycles and zero-cycle loop drops) and identify any cycle or hop violation:\n\n{{SELECTION}}"
+
+:Menu. "Node > Snippets"
+:Item. "Insert Node Boundary Header"
+:Action. -> :TextInsert. ":IaML.Doc.Head.\n  Title: \"Data_Centre_1.au\"\n  Configuration: [Precision: High, Mode: Operating, Location: \"Kununurra, WA\"]\n:eIaML.Doc.Head."
+
+:Item. "Insert Efficiency Telemetry Sample"
+:Action. -> :TextInsert. ":IaML.Efficiency.Sample.\n  :Node.Path. \"corp/au/Data_Centre_1.iaml\"\n  :Status. \"Testing\"\n  :Transport. \"iatp://127.0.0.1:57027\"\n  :Frames.Processed. 0\n  :Bytes.Wire. 0\n  :DodoGuard.Drops. 0\n  :ZeroCycle.Drops. 0\n  :Measured.kWh. 0.0\n:eIaML.Efficiency.Sample."

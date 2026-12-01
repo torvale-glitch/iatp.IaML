@@ -1,0 +1,23 @@
+:Menu. "IaML > Document & Context"
+:Item. "Wrap Selection in System Context"
+:Action. -> :TextInsert. "::System.Context.\n  :IaML.Doc.Head.\n    Title: \"IaML Core Document\"\n    Configuration: [Precision: High, Mode: Operating]\n  :eIaML.Doc.Head.\n  :IaML.Doc.Body.\n    {{SELECTION}}\n  :eIaML.Doc.Body.\n:eSystem.Context."
+
+:Item. "Insert Doc Head Block"
+:Action. -> :TextInsert. ":IaML.Doc.Head.\n  Title: \"\"\n  Configuration: [Precision: High, Mode: Operating]\n:eIaML.Doc.Head."
+
+:Item. "Insert Doc Body Block"
+:Action. -> :TextInsert. ":IaML.Doc.Body.\n\n:eIaML.Doc.Body."
+
+:Menu. "IaML > Blocks & Links"
+:Item. "Wrap Selection as Instruction (:Ia.Inst.)"
+:Action. -> :TextInsert. ":Ia.Inst.\n  {{SELECTION}}\n:eIa.Inst."
+
+:Item. "Wrap Selection as Payload (:Payload.)"
+:Action. -> :TextInsert. ":Payload.\n  {{SELECTION}}\n:ePayload."
+
+:Item. "Insert Relation / Flow Step"
+:Action. -> :TextInsert. ":IaML.Flow.Step.\n  :Step.Id. \"\"\n  :Target. \"\"\n:eIaML.Flow.Step."
+
+:Menu. "IaML > Audit"
+:Item. "Audit Selection Syntax & Structure"
+:Action. -> :RunPrompt. "Audit the IaML structure, tag pairing (:Tag. / :eTag.), and any Dodo Guard or framing issues in:\n\n{{SELECTION}}"

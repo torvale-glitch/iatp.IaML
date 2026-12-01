@@ -1,0 +1,23 @@
+:Menu. "Archive > Storage & Bus"
+:Item. "Inspect Learning Spool"
+:Action. -> :ZorroV. "learning"
+
+:Item. "Inspect Docs Directory"
+:Action. -> :ZorroV. "docs"
+
+:Item. "Browse IaMLGuides (*.guide)"
+:Action. -> :SubMenu.Dynamic. "list_iaml_guides|:Guide.Open."
+
+:Menu. "Archive > MCP & Prompts"
+:Item. "Run MCP Echo Probe (tools/mcp_echo)"
+:Action. -> :ZorroV. "tools/mcp_echo|{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}"
+
+:Item. "Catalog & Index Selection"
+:Action. -> :RunPrompt. "Catalog the archival records or metadata in {{SELECTION}} into structured IaML fields without inventing missing catalog IDs or dates:\n\n{{SELECTION}}"
+
+:Menu. "Archive > Snippets"
+:Item. "Insert Archive Item Tag"
+:Action. -> :TextInsert. ":IaML.Archive.Item.\n  :CatalogID. \"\"\n  :Date. \"\"\n  :Status. \"Testing\"\n:eIaML.Archive.Item."
+
+:Item. "Insert A2A Audit Envelope"
+:Action. -> :TextInsert. ":IaML.A2A.Envelope.\n  :A2A.Version. \"1.0\"\n  :Sender.Node. \"local://iaos.workbench\"\n  :Target.Capability. \"IaML.Document.reasoning.audit\"\n  :Payload.\n    \n  :ePayload.\n:eIaML.A2A.Envelope."
