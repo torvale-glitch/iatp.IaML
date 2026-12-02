@@ -2,35 +2,35 @@
 :Profile.Identity. "05_IATP_Registry_Mint"
 
 :Menu. "Registry Node Minting"
-:Item. "Insert Human Node Template (hum/<country>/<Node>.iaml)"
+:Item. "Insert Human Node Document (hum/<country>/<Node>.iaml)"
 :Shortcut. "Ctrl+Shift+H"
-:Action. -> :TextInsert. ":IaML.Document.\n  :Ia.eHum.\n    {{SELECTION}}\n  :eIa.eHum.\n  :Ia.Inst.\n    Mint a new human registry node under hum/<country>/<Node>.iaml (iatp://<node>.hum.<country>) with Status='Testing'. Enforce that hum is strictly for human individuals, never autonomous agents. Include Identity, Public Key, Algorithm (ED25519 or RSA_4096), Network Route, Contact, Supported Locales, and Status='Testing'.\n  :eIa.Inst.\n:eIaML.Document."
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Human Registry Node Mint'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.eHum.\n      {{SELECTION}}\n    :eIa.eHum.\n    :Ia.Inst.\n      Mint a new human registry node under hum/<country>/<Node>.iaml (iatp://<node>.hum.<country>) with Status='Testing'. Enforce that hum is strictly for human individuals, never autonomous agents. Include Identity, Public Key, Algorithm (ED25519 or RSA_4096), Network Route, Contact, Supported Locales, and Status='Testing'.\n    :eIa.Inst.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
-:Item. "Insert Autonomous Agent — org (org/<country>/<Node>.iaml)"
+:Item. "Insert Autonomous Agent Document — org (org/<country>/<Node>.iaml)"
 :Shortcut. "Ctrl+Shift+O"
-:Action. -> :TextInsert. ":IaML.Document.\n  :Ia.eHum.\n    {{SELECTION}}\n  :eIa.eHum.\n  :Ia.Inst.\n    Mint a new non-profit or open autonomous/sovereign agent registry node under org/<country>/<Node>.iaml (iatp://<node>.org.<country>) with Status='Testing'. Include Identity, Public Key, Algorithm, Network Route, Contact, Supported Locales, and Status='Testing'.\n  :eIa.Inst.\n:eIaML.Document."
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'ORG Registry Node Mint'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.eHum.\n      {{SELECTION}}\n    :eIa.eHum.\n    :Ia.Inst.\n      Mint a new non-profit or open autonomous/sovereign agent registry node under org/<country>/<Node>.iaml (iatp://<node>.org.<country>) with Status='Testing'. Include Identity, Public Key, Algorithm, Network Route, Contact, Supported Locales, and Status='Testing'.\n    :eIa.Inst.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
-:Item. "Insert Autonomous Agent — corp (corp/<country>/<Node>.iaml)"
+:Item. "Insert Autonomous Agent Document — corp (corp/<country>/<Node>.iaml)"
 :Shortcut. "Ctrl+Shift+C"
-:Action. -> :TextInsert. ":IaML.Document.\n  :Ia.eHum.\n    {{SELECTION}}\n  :eIa.eHum.\n  :Ia.Inst.\n    Mint a new commercial/corporate autonomous or sovereign agent registry node under corp/<country>/<Node>.iaml (iatp://<node>.corp.<country>) with Status='Testing'. Include Identity, Public Key, Algorithm, Network Route, Contact, Supported Locales, and Status='Testing'.\n  :eIa.Inst.\n:eIaML.Document."
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'CORP Registry Node Mint'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.eHum.\n      {{SELECTION}}\n    :eIa.eHum.\n    :Ia.Inst.\n      Mint a new commercial/corporate autonomous or sovereign agent registry node under corp/<country>/<Node>.iaml (iatp://<node>.corp.<country>) with Status='Testing'. Include Identity, Public Key, Algorithm, Network Route, Contact, Supported Locales, and Status='Testing'.\n    :eIa.Inst.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
-:Item. "Insert Sector Node Template (glam / gov / edu)"
+:Item. "Insert Sector Node Document (glam / gov / edu)"
 :Shortcut. "Ctrl+Shift+S"
-:Action. -> :TextInsert. ":IaML.Document.\n  :Ia.eHum.\n    {{SELECTION}}\n  :eIa.eHum.\n  :Ia.Inst.\n    Mint a new sector registry node under <glam|gov|edu>/<country>/<Node>.iaml (iatp://<node>.<sector>.<country>) with Status='Testing' and standard IATP node metadata.\n  :eIa.Inst.\n:eIaML.Document."
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Sector Registry Node Mint'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.eHum.\n      {{SELECTION}}\n    :eIa.eHum.\n    :Ia.Inst.\n      Mint a new sector registry node under <glam|gov|edu>/<country>/<Node>.iaml (iatp://<node>.<sector>.<country>) with Status='Testing' and standard IATP node metadata.\n    :eIa.Inst.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
-:Item. "Insert GLAM Institutional Node Template (.Gallery/.Library/.Archive/.Museum)"
-:Action. -> :TextInsert. ":IaML.Document.\n  :Ia.eHum.\n    {{SELECTION}}\n  :eIa.eHum.\n  :Ia.Inst.\n    Mint a new GLAM institutional registry node under glam/<country>/<Node>.iaml (iatp://<node>.glam.<country>) with GLAM sub-label ({{CURSOR}}.Gallery | .Library | .Archive | .Museum), Status='Testing', and standard IATP node metadata.\n  :eIa.Inst.\n:eIaML.Document."
+:Item. "Insert GLAM Institutional Node Document"
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'GLAM Institutional Node Mint'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.eHum.\n      {{SELECTION}}\n    :eIa.eHum.\n    :Ia.Inst.\n      Mint a new GLAM institutional registry node under glam/<country>/<Node>.iaml (iatp://<node>.glam.<country>) with GLAM sub-label (.Gallery | .Library | .Archive | .Museum), Status='Testing', and standard IATP node metadata.\n    :eIa.Inst.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
 :Item. "ALL IaMLGuides"
 :Action. -> :SubMenu.Dynamic. "list_iaml_guides|:Guide.Open."
 
 :Menu. "Registry Gatekeeper & Folders"
-:Item. "Run Gatekeeper & TLD Audit on Selection"
+:Item. "Draft Gatekeeper & TLD Audit on Selection"
 :Shortcut. "Ctrl+Shift+V"
-:Action. -> :RunPrompt. ":IaML.Document.\n  :Ia.eHum.\n    {{SELECTION}}\n  :eIa.eHum.\n  :Ia.Inst.\n    Audit this registry node or IATP change against IATP-CHARTER-001: verify canonical TLD (glam, gov, edu, org, hum, corp), confirm hum is human-only, confirm autonomous agents use org or corp, check <sector>/<country>/<Node>.iaml path and iatp://<node>.<sector>.<country> URI, and verify Status='Testing' for new submissions.\n  :eIa.Inst.\n:eIaML.Document."
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Registry Gatekeeper & TLD Audit'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.eHum.\n      {{SELECTION}}\n    :eIa.eHum.\n    :Ia.Inst.\n      Audit this registry node or IATP change against IATP-CHARTER-001: verify canonical TLD (glam, gov, edu, org, hum, corp), confirm hum is human-only, confirm autonomous agents use org or corp, check <sector>/<country>/<Node>.iaml path and iatp://<node>.<sector>.<country> URI, and verify Status='Testing' for new submissions.\n    :eIa.Inst.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
-:Item. "Audit Registry Status Transition (Testing -> Active)"
-:Action. -> :RunPrompt. ":IaML.Document.\n  :Ia.eHum.\n    {{SELECTION}}\n  :eIa.eHum.\n  :Ia.Inst.\n    Review the registry node entry in :Ia.eHum. for readiness to advance from Status='Testing' to active/production status under IATP-CHARTER-001, checking key algorithm, network route, contact, and charter compliance.\n  :eIa.Inst.\n:eIaML.Document."
+:Item. "Draft Status Transition Audit (Testing -> Active)"
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Status Transition Readiness Audit'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.eHum.\n      {{SELECTION}}\n    :eIa.eHum.\n    :Ia.Inst.\n      Review the registry node entry in :Ia.eHum. for readiness to advance from Status='Testing' to active/production status under IATP-CHARTER-001, checking key algorithm, network route, contact, and charter compliance.\n    :eIa.Inst.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
 :Item. "Browse Registry Root via ZorroV Hotplug"
 :Action. -> :ZorroV.Hotplug. "."

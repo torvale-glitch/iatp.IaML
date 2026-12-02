@@ -8,6 +8,9 @@ use std::collections::HashMap;
 use std::fs;
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use std::future::Future;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::api::dialog::FileDialogBuilder;
 use tauri::{Manager, WindowBuilder, WindowUrl};
@@ -59,6 +62,15 @@ struct GuideViewerPayload {
     document: GuideDocument,
     active_node: String,
     history: Vec<String>,
+}
+
+#[derive(Clone, Default)]
+struct StreamCancelState(Arc<AtomicBool>);
+
+#[tauri::command]
+fn stop_model_stream(cancel_state: tauri::State<'_, StreamCancelState>) -> String {
+    cancel_state.0.store(true, Ordering::SeqCst);
+    "Kill switch signaled: stopping active model stream.".to_string()
 }
 
 /// Zero-dependency UTC YYYY-MM-DD formatter using std::time
@@ -262,7 +274,6 @@ const BUNDLED_ASSETS: &[(&str, &[u8])] = &[
     ("IaMLGuides/IaML_Architecture_Reference.guide", COMPLEX_GUIDE_BYTES),
     ("IaMLGuides/iatp-iaml_Agents_Guardrails.guide", include_bytes!("../../IaMLGuides/iatp-iaml_Agents_Guardrails.guide")),
     ("IaMLGuides/iatp-IaML_Architecture_AI_Perspective.guide", include_bytes!("../../IaMLGuides/iatp-IaML_Architecture_AI_Perspective.guide")),
-
 ];
 
 /// Ensures all workspace directories and bundled starter assets exist under app_root_dir()
@@ -436,7 +447,6 @@ fn parse_iaml_guide_content(file_name: String, content: &str) -> GuideDocument {
                     node.links.push(link);
                 }
             }
-            // Do not push :Guide.Link. directives into body_lines so they render as buttons only
         } else {
             body_lines.push(raw_line.to_string());
         }
@@ -1681,12 +1691,84 @@ async fn load_archive_content(filename: String) -> Result<String, String> {
     .map_err(|e| format!("Task join error: {}", e))?
 }
 
+async fn poll_cancellable<F, T, E>(
+    fut: F,
+    flag: Arc<AtomicBool>,
+    map_err: fn(E) -> String,
+    killed_msg: &'static str,
+) -> Result<T, String>
+where
+    F: std::future::Future<Output = Result<T, E>> + Send + 'static,
+    T: Send + 'static,
+    E: Send + 'static,
+{
+    let done = Arc::new(AtomicBool::new(false));
+    let done_watcher = done.clone();
+    let flag_watcher = flag.clone();
+    let waker_slot: Arc<std::sync::Mutex<Option<std::task::Waker>>> =
+        Arc::new(std::sync::Mutex::new(None));
+    let waker_watcher = waker_slot.clone();
+
+    let watcher = tauri::async_runtime::spawn_blocking(move || {
+        while !done_watcher.load(Ordering::SeqCst) {
+            if flag_watcher.load(Ordering::SeqCst) {
+                if let Ok(guard) = waker_watcher.lock() {
+                    if let Some(w) = guard.as_ref() {
+                        w.wake_by_ref();
+                    }
+                }
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+    });
+
+    let inner_done = done.clone();
+    let inner_waker = waker_slot.clone();
+    let inner_fut = async move {
+        let out = fut.await;
+        inner_done.store(true, Ordering::SeqCst);
+        if let Ok(guard) = inner_waker.lock() {
+            if let Some(w) = guard.as_ref() {
+                w.wake_by_ref();
+            }
+        }
+        out
+    };
+    let mut pinned = std::pin::pin!(inner_fut);
+
+    let result = std::future::poll_fn(|cx| {
+        if flag.load(Ordering::SeqCst) {
+            return std::task::Poll::Ready(Err(killed_msg.to_string()));
+        }
+        if let Ok(mut guard) = waker_slot.lock() {
+            *guard = Some(cx.waker().clone());
+        }
+        match pinned.as_mut().poll(cx) {
+            std::task::Poll::Ready(res) => {
+                done.store(true, Ordering::SeqCst);
+                std::task::Poll::Ready(res.map_err(map_err))
+            }
+            std::task::Poll::Pending => std::task::Poll::Pending,
+        }
+    })
+    .await;
+
+    done.store(true, Ordering::SeqCst);
+    let _ = watcher.await;
+    result
+}
+
 #[tauri::command]
 async fn pipe_stream(
     prompt: String,
     active_model: String,
     active_archive: String,
+    cancel_state: tauri::State<'_, StreamCancelState>,
 ) -> Result<String, String> {
+    let flag = cancel_state.0.clone();
+    flag.store(false, Ordering::SeqCst);
+
     let client = reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(5))
         .timeout(Duration::from_secs(1500))
@@ -1700,17 +1782,32 @@ async fn pipe_stream(
     });
 
     let generate_url = format!("{}/api/generate", ollama_base_url());
-    let res = client
-        .post(&generate_url)
-        .json(&payload)
-        .send()
-        .await
-        .map_err(|e| format!("Ollama Connection Failure: {}", e))?;
+    let send_fut = client.post(&generate_url).json(&payload).send();
 
-    let res_json = res
-        .json::<serde_json::Value>()
-        .await
-        .map_err(|e| format!("JSON Matrix Extraction Failure: {}", e))?;
+    let res = poll_cancellable(
+        send_fut,
+        flag.clone(),
+        |e| format!("Ollama Connection Failure: {}", e),
+        "Model stream killed by operator (StreamCancelState).",
+    )
+    .await?;
+
+    if flag.load(Ordering::SeqCst) {
+        return Err("Model stream killed before response extraction.".to_string());
+    }
+
+    let json_fut = res.json::<serde_json::Value>();
+    let res_json = poll_cancellable(
+        json_fut,
+        flag.clone(),
+        |e| format!("JSON Matrix Extraction Failure: {}", e),
+        "Model stream killed while reading response.",
+    )
+    .await?;
+
+    if flag.load(Ordering::SeqCst) {
+        return Err("Model stream killed before archiving output.".to_string());
+    }
 
     if let Some(response_text) = res_json.get("response").and_then(|v| v.as_str()) {
         let resp_owned = response_text.to_string();
@@ -2099,9 +2196,36 @@ fn get_system_icon() -> Result<String, String> {
     Ok(format!("data:image/x-icon;base64,{}", to_base64(ICON_LONG_BYTES)))
 }
 
+// SESSION LOGs - Added AB 1 XII 2026 to output full Session Logs on close - GII 1 XII 2026
+#[tauri::command]
+fn save_session_log(content: String, filename: Option<String>) -> Result<String, String> {
+    let base_dir = std::env::current_dir()
+        .map_err(|e| format!("cwd error: {e}"))?
+        .join("Logs");
+    std::fs::create_dir_all(&base_dir).map_err(|e| format!("mkdir error: {e}"))?;
+
+    let target_name = filename.unwrap_or_else(|| "IaOS-WB_Session_Data.txt".to_string());
+    let mut candidate = base_dir.join(&target_name);
+
+    if candidate.exists() {
+        let stem = target_name.strip_suffix(".txt").unwrap_or(&target_name);
+        for idx in 2..=999 {
+            let alt = base_dir.join(format!("{stem}_{idx}.txt"));
+            if !alt.exists() {
+                candidate = alt;
+                break;
+            }
+        }
+    }
+
+    std::fs::write(&candidate, content).map_err(|e| format!("write error: {e}"))?;
+    Ok(candidate.to_string_lossy().to_string())
+}
+
 fn main() {
     ensure_directories_exist();
     tauri::Builder::default()
+        .manage(StreamCancelState::default())
         .manage(std::sync::Mutex::new(None::<GuideViewerPayload>))
         .invoke_handler(tauri::generate_handler![
             run_epar,
@@ -2116,6 +2240,7 @@ fn main() {
             scan_learning_files,
             load_archive_content,
             pipe_stream,
+            stop_model_stream,
             get_system_icon,
             get_viewer_icon,
             list_iaml_guides,
@@ -2128,6 +2253,7 @@ fn main() {
             save_guide_to_file,
             read_mcfg_raw,
             save_mcfg_file,
+            save_session_log,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

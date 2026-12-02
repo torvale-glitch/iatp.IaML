@@ -2,39 +2,39 @@
 :Profile.Identity. "03_IaML_Architect"
 
 :Menu. "Structure Macros"
-:Item. "Wrap Selection in :Ia.eHum. (Quarantine)"
+:Item. "Wrap Selection in :Ia.eHum. Document"
 :Shortcut. "Ctrl+H"
-:Action. -> :TextInsert. ":Ia.eHum.\n  {{SELECTION}}{{CURSOR}}\n:eIa.eHum."
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Quarantined eHum Block'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.eHum.\n      {{SELECTION}}\n    :eIa.eHum.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
-:Item. "Wrap Selection in :Ia.Inst. (Directive)"
+:Item. "Wrap Selection in :Ia.Inst. Document"
 :Shortcut. "Ctrl+I"
-:Action. -> :TextInsert. ":Ia.Inst.\n  {{SELECTION}}{{CURSOR}}\n:eIa.Inst."
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Instruction Directive Packet'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.Inst.\n      {{SELECTION}}\n    :eIa.Inst.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
-:Item. "Wrap Selection in :Ia.Inq. (Query)"
+:Item. "Wrap Selection in :Ia.Inq. Document"
 :Shortcut. "Ctrl+Q"
-:Action. -> :TextInsert. ":Ia.Inq.\n  {{SELECTION}}{{CURSOR}}\n:eIa.Inq."
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Inquiry Packet'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.Inq.\n      {{SELECTION}}\n    :eIa.Inq.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
-:Item. "Wrap Selection in :Ia.Cont. (Context)"
+:Item. "Wrap Selection in :Ia.Cont. Document"
 :Shortcut. "Ctrl+K"
-:Action. -> :TextInsert. ":Ia.Cont.\n  {{SELECTION}}{{CURSOR}}\n:eIa.Cont."
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Context Packet'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.Cont.\n      {{SELECTION}}\n    :eIa.Cont.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
 :Item. "ALL IaMLGuides"
 :Action. -> :SubMenu.Dynamic. "list_iaml_guides|:Guide.Open."
 
 :Menu. "System Envelopes & Flows"
-:Item. "Insert ::System.Context. Header"
+:Item. "Insert ::System.Context. Document"
 :Shortcut. "Ctrl+D"
-:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: \"{{CURSOR}}\"\n    Model: \"{{ACTIVE_MODEL}}\"\n    Mode: Operating\n  :eIa.Doc.Head.\n\n  :Ia.Doc.Body.\n    :Ia.Inst.\n      {{SELECTION}}\n    :eIa.Inst.\n  :eIa.Doc.Body.\n:eSystem.Context."
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Sovereign Intent Packet'\n    Model: '{{ACTIVE_MODEL}}'\n    Mode: Operating\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.Inst.\n      {{SELECTION}}\n    :eIa.Inst.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
-:Item. "Insert Model Sidecar Manifest"
-:Action. -> :TextInsert. ":IaML.Model.Sidecar.\n  :Model.Identity. \"{{ACTIVE_MODEL}}\"\n  :Status. \"MOUNTED\"\n  :Constraint. \"{{CURSOR}}\"\n:eIaML.Model.Sidecar."
+:Item. "Insert Model Sidecar Document"
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Model Sidecar Manifest'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.Cont.\n      :IaML.Model.Sidecar.\n        :Model.Identity. '{{ACTIVE_MODEL}}'\n        :Status. 'MOUNTED'\n        :Constraint. 'Local edge execution'\n      :eIaML.Model.Sidecar.\n    :eIa.Cont.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
-:Item. "Insert :Ia.Traffic.Flow. Route Block"
-:Action. -> :TextInsert. ":Ia.Traffic.Flow.\n  :Source. '<sector>/<country>/<SrcNode>.iaml'\n  :Target. '<sector>/<country>/<DstNode>.iaml'\n  :Transport. 'iatp://127.0.0.1:57027'\n  :Lane. '{{CURSOR}}Primary'\n:eIa.Traffic.Flow."
+:Item. "Insert :Ia.Traffic.Flow. Document"
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Traffic Flow Route'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.Cont.\n      :Ia.Traffic.Flow.\n        :Source. '<sector>/<country>/<SrcNode>.iaml'\n        :Target. '<sector>/<country>/<DstNode>.iaml'\n        :Transport. 'iatp://127.0.0.1:57027'\n        :Lane. 'Primary'\n      :eIa.Traffic.Flow.\n    :eIa.Cont.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
 :Menu. "Compiler & Audit"
-:Item. "Run Syntax & Semantic Lint on Selection"
-:Action. -> :RunPrompt. ":IaML.Document.\n  :Ia.eHum.\n    {{SELECTION}}\n  :eIa.eHum.\n  :Ia.Inst.\n    Verify that every :Tag. in :Ia.eHum. has a matching :eTag. closure, proper indentation, and strict separation between :Ia.eHum. prose and :Ia.eCon. control directives.\n  :eIa.Inst.\n:eIaML.Document."
+:Item. "Draft Syntax & Semantic Lint on Selection"
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Syntax & Semantic Lint'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.eHum.\n      {{SELECTION}}\n    :eIa.eHum.\n    :Ia.Inst.\n      Verify that every :Tag. in :Ia.eHum. has a matching :eTag. closure, proper indentation, and strict separation between :Ia.eHum. prose and :Ia.eCon. control directives.\n    :eIa.Inst.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
-:Item. "Audit Selection for O(n) / Non-Recursive Edge Parsing"
-:Action. -> :RunPrompt. ":IaML.Document.\n  :Ia.eHum.\n    {{SELECTION}}\n  :eIa.eHum.\n  :Ia.Inst.\n    Audit the markup in :Ia.eHum. for zero-copy O(n) ePar streaming compatibility: flag deep nesting, recursion hazards, or ambiguous tag delimiters.\n  :eIa.Inst.\n:eIaML.Document."
+:Item. "Draft O(n) Non-Recursive Parse Audit"
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'O(n) Streaming Parse Audit'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.eHum.\n      {{SELECTION}}\n    :eIa.eHum.\n    :Ia.Inst.\n      Audit the markup in :Ia.eHum. for zero-copy O(n) ePar streaming compatibility: flag deep nesting, recursion hazards, or ambiguous tag delimiters.\n    :eIa.Inst.\n  :eIa.Doc.Body.\n:eSystem.Context."

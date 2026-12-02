@@ -1,23 +1,26 @@
+:IaML.MenuConfig.Profile.
+:Profile.Identity. "09_IaML_Core_Suite"
+
 :Menu. "IaML > Document & Context"
-:Item. "Wrap Selection in System Context"
-:Action. -> :TextInsert. "::System.Context.\n  :IaML.Doc.Head.\n    Title: \"IaML Core Document\"\n    Configuration: [Precision: High, Mode: Operating]\n  :eIaML.Doc.Head.\n  :IaML.Doc.Body.\n    {{SELECTION}}\n  :eIaML.Doc.Body.\n:eSystem.Context."
+:Item. "Wrap Selection in System Context Document"
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'IaML Core Document'\n    Configuration: [Precision: High, Mode: Operating]\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.Cont.\n      {{SELECTION}}\n    :eIa.Cont.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
-:Item. "Insert Doc Head Block"
-:Action. -> :TextInsert. ":IaML.Doc.Head.\n  Title: \"\"\n  Configuration: [Precision: High, Mode: Operating]\n:eIaML.Doc.Head."
+:Item. "Insert Doc Head Document"
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: ''\n    Configuration: [Precision: High, Mode: Operating]\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.Cont.\n      {{SELECTION}}\n    :eIa.Cont.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
-:Item. "Insert Doc Body Block"
-:Action. -> :TextInsert. ":IaML.Doc.Body.\n\n:eIaML.Doc.Body."
+:Item. "Insert Doc Body Document"
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'IaML Body Document'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.Cont.\n      {{SELECTION}}\n    :eIa.Cont.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
 :Menu. "IaML > Blocks & Links"
-:Item. "Wrap Selection as Instruction (:Ia.Inst.)"
-:Action. -> :TextInsert. ":Ia.Inst.\n  {{SELECTION}}\n:eIa.Inst."
+:Item. "Wrap Selection as Instruction Document (:Ia.Inst.)"
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Instruction Document'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.Inst.\n      {{SELECTION}}\n    :eIa.Inst.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
-:Item. "Wrap Selection as Payload (:Payload.)"
-:Action. -> :TextInsert. ":Payload.\n  {{SELECTION}}\n:ePayload."
+:Item. "Wrap Selection as Payload Document (:Payload.)"
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Payload Document'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.Cont.\n      :Payload.\n        {{SELECTION}}\n      :ePayload.\n    :eIa.Cont.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
-:Item. "Insert Relation / Flow Step"
-:Action. -> :TextInsert. ":IaML.Flow.Step.\n  :Step.Id. \"\"\n  :Target. \"\"\n:eIaML.Flow.Step."
+:Item. "Insert Relation / Flow Step Document"
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Relation / Flow Step'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.Cont.\n      :IaML.Flow.Step.\n        :Step.Id. ''\n        :Target. ''\n      :eIaML.Flow.Step.\n      {{SELECTION}}\n    :eIa.Cont.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
 :Menu. "IaML > Audit"
-:Item. "Audit Selection Syntax & Structure"
-:Action. -> :RunPrompt. "Audit the IaML structure, tag pairing (:Tag. / :eTag.), and any Dodo Guard or framing issues in:\n\n{{SELECTION}}"
+:Item. "Draft Syntax & Structure Audit on Selection"
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Syntax & Structure Audit'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.eHum.\n      {{SELECTION}}\n    :eIa.eHum.\n    :Ia.Inst.\n      Audit the IaML structure, tag pairing (:Tag. / :eTag.), and any Dodo Guard or framing issues in :Ia.eHum..\n    :eIa.Inst.\n  :eIa.Doc.Body.\n:eSystem.Context."

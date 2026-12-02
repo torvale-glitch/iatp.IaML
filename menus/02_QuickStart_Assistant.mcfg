@@ -2,7 +2,6 @@
 :Profile.Identity. "02_QuickStart_Assistant"
 
 :Menu. "IaMLGuides"
-
 :Item. "ALL IaMLGuides"
 :Action. -> :SubMenu.Dynamic. "list_iaml_guides|:Guide.Open."
 
@@ -32,22 +31,22 @@
 :Action. -> :ZorroV.Hotplug. "IaMLGuides"
 
 :Menu. "1-Click Workflows"
-:Item. "Summarize Highlighted Text (Bullet Points)"
+:Item. "Draft Bullet Summary of Selection"
 :Shortcut. "Ctrl+S"
-:Action. -> :RunPrompt. ":IaML.Document.\n  :Ia.eHum.\n    {{SELECTION}}\n  :eIa.eHum.\n  :Ia.Inst.\n    Summarize the text in :Ia.eHum. into 5 crisp, factual bullet points. Do not add outside assumptions.\n  :eIa.Inst.\n:eIaML.Document."
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Bullet Summary Request'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.eHum.\n      {{SELECTION}}\n    :eIa.eHum.\n    :Ia.Inst.\n      Summarize the text in :Ia.eHum. into 5 crisp, factual bullet points. Do not add outside assumptions.\n    :eIa.Inst.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
-:Item. "Extract Action Items & Deadlines"
-:Action. -> :RunPrompt. ":IaML.Document.\n  :Ia.eHum.\n    {{SELECTION}}\n  :eIa.eHum.\n  :Ia.Inst.\n    Extract every concrete task, owner, and deadline from :Ia.eHum. as a clean checklist.\n  :eIa.Inst.\n:eIaML.Document."
+:Item. "Draft Action Items & Deadlines Extraction"
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Action Items & Deadlines'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.eHum.\n      {{SELECTION}}\n    :eIa.eHum.\n    :Ia.Inst.\n      Extract every concrete task, owner, and deadline from :Ia.eHum. as a clean checklist.\n    :eIa.Inst.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
-:Item. "Rewrite Clearly & Concisely"
-:Action. -> :RunPrompt. ":IaML.Document.\n  :Ia.eHum.\n    {{SELECTION}}\n  :eIa.eHum.\n  :Ia.Inst.\n    Rewrite the passage in :Ia.eHum. so it is clear, direct, and free of filler while preserving every technical fact.\n  :eIa.Inst.\n:eIaML.Document."
+:Item. "Draft Concise Rewrite of Selection"
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Concise Rewrite'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.eHum.\n      {{SELECTION}}\n    :eIa.eHum.\n    :Ia.Inst.\n      Rewrite the passage in :Ia.eHum. so it is clear, direct, and free of filler while preserving every technical fact.\n    :eIa.Inst.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
 :Menu. "Guided Prompts"
 :Item. "Compare Two Options (Decision Matrix)"
-:Action. -> :TextInsert. ":IaML.Document.\n  :Ia.Inq.\n    Compare Option A: {{CURSOR}} vs Option B: \n  :eIa.Inq.\n  :Ia.Inst.\n    Build a side-by-side comparison table covering cost, speed, risks, and best use case, followed by a clear recommendation.\n  :eIa.Inst.\n:eIaML.Document."
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Two-Option Comparison Matrix'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.Inq.\n      Compare Option A: {{SELECTION}} vs Option B: \n    :eIa.Inq.\n    :Ia.Inst.\n      Build a side-by-side comparison table covering cost, speed, risks, and best use case, followed by a clear recommendation.\n    :eIa.Inst.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
 :Item. "Explain Concept Simply + Deep Dive"
-:Action. -> :TextInsert. ":IaML.Document.\n  :Ia.Inq.\n    Explain: {{SELECTION}}{{CURSOR}}\n  :eIa.Inq.\n  :Ia.Inst.\n    Give a 2-sentence plain-English explanation first, then break down how it works under the hood.\n  :eIa.Inst.\n:eIaML.Document."
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Plain-English + Deep Dive'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.Inq.\n      Explain: {{SELECTION}}\n    :eIa.Inq.\n    :Ia.Inst.\n      Give a 2-sentence plain-English explanation first, then break down how it works under the hood.\n    :eIa.Inst.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
 :Menu. "Workspace"
 :Item. "Browse Local Docs Folder"

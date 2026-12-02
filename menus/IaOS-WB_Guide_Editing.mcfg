@@ -1,0 +1,57 @@
+:IaML.MenuConfig.Profile.
+:Profile.Identity. "GuideEditor"
+
+:Menu. "Guide Manuals & Launchers"
+:Item. "Open Guide Authoring Manual (.guide)"
+:Shortcut. "Ctrl+Alt+O"
+:Action. -> :Guide.Open. "IaML_Guide_Authoring_Manual.guide"
+
+:Item. "Open .mcfg Language Reference (.guide)"
+:Action. -> :Guide.Open. "IaML_MCFG_Language_Reference.guide"
+
+:Item. "Open IaML QuickStart Guide"
+:Action. -> :Guide.Open. "IaML_QuickStart.guide"
+
+:Item. "Browse All Available Guides (Dynamic SubMenu)"
+:Action. -> :SubMenu.Dynamic. "list_iaml_guides|:Guide.Open."
+
+:Item. "Inspect Guides Folder (ZorroV)"
+:Action. -> :ZorroV.Hotplug. "IaMLGuides"
+
+:Menu. "Guide Manuals > Deep-Dive Windows"
+:Item. "Launch Guide Header & Root Node Spec"
+:Action. -> :Guide.Open. "IaML_Guide_Authoring_Manual.guide#HEADER_ROOT"
+
+:Item. "Launch Node & Link Graph Rules"
+:Action. -> :Guide.Open. "IaML_Guide_Authoring_Manual.guide#GRAPH_LINKS"
+
+:Item. "Launch Broken Link & Orphan Node Audit Guide"
+:Action. -> :Guide.Open. "IaML_Guide_Authoring_Manual.guide#AUDIT_RULES"
+
+:Menu. "Create Guide Structure"
+:Item. "New Full .guide Skeleton (from Selection)"
+:Shortcut. "Ctrl+Alt+B"
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'New .guide Document'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.Cont.\n      :Guide.Name. 'New_Guide_Name'\n      :Guide.Title. 'New Guide Title'\n      :Guide.Root. 'MAIN'\n\n      :Guide.Node. Id='MAIN' Title='Overview' Prev='MAIN' Next='NEXT_NODE' Toc='MAIN'\n        :Ia.eHum.\n          {{SELECTION}}\n        :eIa.eHum.\n        :Guide.Link. Label='Continue' Target='NEXT_NODE'\n      :eGuide.Node.\n    :eIa.Cont.\n  :eIa.Doc.Body.\n:eSystem.Context."
+
+:Item. "Insert :Guide.Node. Section Block"
+:Shortcut. "Ctrl+Alt+N"
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Insert :Guide.Node. Block'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.Cont.\n      :Guide.Node. Id='SECTION_ID' Title='Section Title' Prev='MAIN' Next='MAIN' Toc='MAIN'\n        :Ia.eHum.\n          {{SELECTION}}\n        :eIa.eHum.\n        :Guide.Link. Label='Return to MAIN' Target='MAIN'\n      :eGuide.Node.\n    :eIa.Cont.\n  :eIa.Doc.Body.\n:eSystem.Context."
+
+:Item. "Insert :Guide.Link. Navigation Line"
+:Shortcut. "Ctrl+Alt+L"
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Insert :Guide.Link. Line'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.Cont.\n      :Guide.Link. Label='{{SELECTION}}' Target='TARGET_NODE_ID'\n    :eIa.Cont.\n  :eIa.Doc.Body.\n:eSystem.Context."
+
+:Item. "Insert Cross-Guide :Guide.Link. Reference"
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Insert Cross-Guide Link'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.Cont.\n      :Guide.Link. Label='Open Target Guide' Target='TARGET_NODE_ID' Guide='TARGET_GUIDE.guide'\n      {{SELECTION}}\n    :eIa.Cont.\n  :eIa.Doc.Body.\n:eSystem.Context."
+
+:Menu. "Guide Transform & Audit"
+:Item. "Draft Selection-to-.guide Conversion"
+:Shortcut. "Ctrl+Alt+G"
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Convert Selection into .guide Nodes'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.eHum.\n      {{SELECTION}}\n    :eIa.eHum.\n    :Ia.Inst.\n      Convert the prose in :Ia.eHum. into structured *.guide nodes using :Guide.Name., :Guide.Title., :Guide.Root., :Guide.Node. (Id, Title, Prev, Next, Toc), :Guide.Link. (Label, Target, optional Guide), and :eGuide.Node.. Keep prose inside :Ia.eHum. and do not wrap output in markdown code fences.\n    :eIa.Inst.\n  :eIa.Doc.Body.\n:eSystem.Context."
+
+:Item. "Draft Node Chain & Target Link Audit"
+:Shortcut. "Ctrl+Alt+A"
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Audit .guide Node Links & Flow'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.eHum.\n      {{SELECTION}}\n    :eIa.eHum.\n    :Ia.Inst.\n      Inspect the *.guide markup in :Ia.eHum. for missing :eGuide.Node. closures, broken Prev/Next/Toc/Target node IDs, unreachable/orphan nodes, and invalid cross-guide targets. List exact repairs.\n    :eIa.Inst.\n  :eIa.Doc.Body.\n:eSystem.Context."
+
+:Item. "Draft Table-of-Contents & Hub Builder"
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Build Guide Hub & TOC Links'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.eHum.\n      {{SELECTION}}\n    :eIa.eHum.\n    :eIa.Inst.\n      Generate a clean hub node and :Guide.Link. navigation menu covering every :Guide.Node. Id and Title present in :Ia.eHum..\n    :eIa.Inst.\n  :eIa.Doc.Body.\n:eSystem.Context."

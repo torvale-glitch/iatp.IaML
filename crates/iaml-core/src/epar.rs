@@ -1,3 +1,5 @@
+pub const CHUNK_7KB_LIMIT: usize = 7_168;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ThoughtKind {
     /// Assertion or imperative instruction -> :Ia.Inst. ... :eIa.Inst.
@@ -50,13 +52,7 @@ pub fn is_already_wrapped(input: &str) -> bool {
     input.contains("::System.Context.") || input.contains(":IaML.Doc.Head.")
 }
 
-/// Zero-allocation stateful ePar Thought-Unit iterator.
-/// Splits natural language at genuine sentence/clause boundaries while protecting:
-/// - Lines starting with `:` or `::`
-/// - `iatp://`, `http://`, `https://` URIs
-/// - Decimal numbers (`0.843`, `v1.2`) and ellipses (`...`)
-/// - Common abbreviations (`Dr.`, `Mr.`, `Mrs.`, `Ms.`, `Prof.`, `Inc.`, `Ltd.`, `eg.`, `ie.`, `vs.`)
-/// - Quoted strings `"..."` and bracketed blocks `[...]`
+/// Zero-allocation stateful ePar Thought-Unit iterator (kept for backwards compatibility).
 pub struct EparChunker<'a> {
     src: &'a str,
     cursor: usize,
@@ -86,7 +82,6 @@ impl<'a> Iterator for EparChunker<'a> {
             let line_end = line_rem.find('\n').unwrap_or(line_rem.len());
             let current_line = &line_rem[..line_end];
 
-            // Security guard: lines starting with ':' or '::' are native IaML tags
             if current_line.trim_start().starts_with(':') {
                 let text = current_line.trim();
                 self.cursor += if line_end < line_rem.len() {
@@ -103,7 +98,6 @@ impl<'a> Iterator for EparChunker<'a> {
                 continue;
             }
 
-            // Scan within current line for next structural boundary
             let bytes = current_line.as_bytes();
             let mut i = 0;
             let mut in_quotes = false;
@@ -137,7 +131,7 @@ impl<'a> Iterator for EparChunker<'a> {
                         i += 1;
                         continue;
                     }
-                } else if current_line.is_char_boundary(i) && current_line.is_char_boundary(i) && current_line[i..].starts_with("://") {
+                } else if current_line.is_char_boundary(i) && current_line[i..].starts_with("://") {
                     in_uri = true;
                     i += 3;
                     continue;
@@ -158,7 +152,6 @@ impl<'a> Iterator for EparChunker<'a> {
                     }
 
                     if (b == b',' || b == b';') && at_word_end {
-                        // Do not split numbers like 1,000
                         let prev_digit = i > 0 && bytes[i - 1].is_ascii_digit();
                         let next_digit = i + 1 < bytes.len() && bytes[i + 1].is_ascii_digit();
                         if !(prev_digit && next_digit) {
@@ -172,7 +165,6 @@ impl<'a> Iterator for EparChunker<'a> {
                     }
 
                     if b == b'.' && at_word_end {
-                        // Protect ellipses (`..` / `...`), decimals (`0.843`), and abbreviations (`Dr.`, `Inc.`)
                         let prev_dot = i > 0 && bytes[i - 1] == b'.';
                         let prev_digit = i > 0 && bytes[i - 1].is_ascii_digit();
                         if !prev_dot && !prev_digit && !is_abbreviation_before_dot(current_line, i) {
@@ -191,7 +183,6 @@ impl<'a> Iterator for EparChunker<'a> {
                 i += 1;
             }
 
-            // End of line without explicit punctuation
             let chunk = current_line.trim();
             self.cursor += if line_end < line_rem.len() {
                 line_end + 1
@@ -223,7 +214,6 @@ fn is_abbreviation_before_dot(line: &str, dot_idx: usize) -> bool {
     if word.is_empty() {
         return true;
     }
-    // Single capital initial (e.g., "A. Barker")
     if word.len() == 1 && word.as_bytes()[0].is_ascii_uppercase() {
         return true;
     }
@@ -236,29 +226,231 @@ fn is_abbreviation_before_dot(line: &str, dot_idx: usize) -> bool {
 #[cfg(feature = "alloc")]
 extern crate alloc;
 
+/// Splits text cleanly at paragraph (\n\n) or line (\n) boundaries so each chunk is <= max_bytes.
+#[cfg(feature = "alloc")]
+pub fn split_into_7kb_slices<'a>(text: &'a str, max_bytes: usize) -> alloc::vec::Vec<&'a str> {
+    use alloc::vec::Vec;
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return Vec::new();
+    }
+    if trimmed.len() <= max_bytes {
+        return alloc::vec![trimmed];
+    }
+
+    let mut chunks = Vec::new();
+    let mut start = 0;
+    while start < trimmed.len() {
+        let rem = &trimmed[start..];
+        let rem_trimmed = rem.trim_start_matches(['\r', '\n']);
+        start += rem.len() - rem_trimmed.len();
+        if start >= trimmed.len() {
+            break;
+        }
+
+        let slice = &trimmed[start..];
+        if slice.len() <= max_bytes {
+            chunks.push(slice.trim_end());
+            break;
+        }
+
+        // Find largest valid UTF-8 index <= max_bytes
+        let mut limit = max_bytes;
+        while limit > 0 && !slice.is_char_boundary(limit) {
+            limit -= 1;
+        }
+        let window = &slice[..limit];
+
+        // Prefer paragraph boundary, then newline, then whitespace, else hard UTF-8 boundary
+        let split_at = window
+            .rfind("\n\n")
+            .map(|idx| idx + 2)
+            .or_else(|| window.rfind('\n').map(|idx| idx + 1))
+            .or_else(|| window.rfind(char::is_whitespace).map(|idx| idx + 1))
+            .unwrap_or(limit.max(1));
+
+        let piece = slice[..split_at].trim_end();
+        if !piece.is_empty() {
+            chunks.push(piece);
+        }
+        start += split_at;
+    }
+    chunks
+}
+
+#[cfg(feature = "alloc")]
+fn emit_7kb_chunks(out: &mut alloc::string::String, text: &str, indent: &str) {
+    use core::fmt::Write;
+    let slices = split_into_7kb_slices(text, CHUNK_7KB_LIMIT);
+    let total = slices.len();
+    for (idx, chunk) in slices.into_iter().enumerate() {
+        if !out.is_empty() {
+            out.push('\n');
+        }
+        let _ = write!(
+            out,
+            "{}:Ia.7kbChunk. Part=\"{}/{}\" Bytes=\"{}\"\n",
+            indent,
+            idx + 1,
+            total,
+            chunk.len()
+        );
+        for line in chunk.lines() {
+            let _ = write!(out, "{}  {}\n", indent, line);
+        }
+        let _ = write!(out, "{}:eIa.7kbChunk.", indent);
+    }
+}
+
+/// Unified ePar formatter for both "ePar in Place" and outbound model dispatch:
+/// - Preserves :Ia.Inst., :Ia.eHum., :Ia.eCon. blocks atomically (no sentence/clause splitting)
+/// - Chunks :Payload. blocks or raw prose > 7,168 bytes into :Ia.7kbChunk. ... :eIa.7kbChunk.
 #[cfg(feature = "alloc")]
 pub fn format_epar_document(raw_input: &str, target_model: &str, date_iso: &str) -> alloc::string::String {
     use alloc::string::String;
     use core::fmt::Write;
 
     let mut body = String::new();
-    for unit in EparChunker::new(raw_input) {
+    let mut prose_buf = String::new();
+    let mut active_atomic_close: Option<&'static str> = None;
+    let mut in_payload = false;
+    let mut payload_buf = String::new();
+
+    let flush_prose = |buf: &mut String, out: &mut String| {
+        let trimmed = buf.trim();
+        if trimmed.is_empty() {
+            buf.clear();
+            return;
+        }
+        if trimmed.len() > CHUNK_7KB_LIMIT {
+            emit_7kb_chunks(out, trimmed, "    ");
+        } else {
+            if !out.is_empty() {
+                out.push('\n');
+            }
+            let _ = write!(out, "    :Ia.Inst.\n");
+            for line in trimmed.lines() {
+                let _ = write!(out, "      {}\n", line);
+            }
+            let _ = write!(out, "    :eIa.Inst.");
+        }
+        buf.clear();
+    };
+
+    for raw_line in raw_input.lines() {
+        let trimmed = raw_line.trim();
+
+        // Inside :Payload. ... :ePayload.
+        if in_payload {
+            if trimmed == ":ePayload." {
+                let p_trimmed = payload_buf.trim();
+                if p_trimmed.len() > CHUNK_7KB_LIMIT {
+                    emit_7kb_chunks(&mut body, p_trimmed, "      ");
+                } else if !p_trimmed.is_empty() {
+                    for line in p_trimmed.lines() {
+                        if !body.is_empty() {
+                            body.push('\n');
+                        }
+                        let _ = write!(body, "      {}", line);
+                    }
+                }
+                if !body.is_empty() {
+                    body.push('\n');
+                }
+                let _ = write!(body, "    :ePayload.");
+                payload_buf.clear();
+                in_payload = false;
+            } else {
+                if !payload_buf.is_empty() {
+                    payload_buf.push('\n');
+                }
+                payload_buf.push_str(raw_line);
+            }
+            continue;
+        }
+
+        // Inside an atomic block (:Ia.Inst., :Ia.eHum., :Ia.eCon.)
+        if let Some(close_tag) = active_atomic_close {
+            if !body.is_empty() {
+                body.push('\n');
+            }
+            let _ = write!(body, "    {}", raw_line);
+            if trimmed == close_tag {
+                active_atomic_close = None;
+            }
+            continue;
+        }
+
+        // Entering :Payload.
+        if trimmed == ":Payload." || trimmed.starts_with(":Payload. ") {
+            flush_prose(&mut prose_buf, &mut body);
+            if !body.is_empty() {
+                body.push('\n');
+            }
+            let _ = write!(body, "    {}", trimmed);
+            in_payload = true;
+            payload_buf.clear();
+            continue;
+        }
+
+        // Entering an atomic block
+        if trimmed == ":Ia.Inst." || trimmed.starts_with(":Ia.Inst. ") {
+            flush_prose(&mut prose_buf, &mut body);
+            if !body.is_empty() {
+                body.push('\n');
+            }
+            let _ = write!(body, "    {}", raw_line);
+            active_atomic_close = Some(":eIa.Inst.");
+            continue;
+        }
+        if trimmed == ":Ia.eHum." || trimmed.starts_with(":Ia.eHum. ") {
+            flush_prose(&mut prose_buf, &mut body);
+            if !body.is_empty() {
+                body.push('\n');
+            }
+            let _ = write!(body, "    {}", raw_line);
+            active_atomic_close = Some(":eIa.eHum.");
+            continue;
+        }
+        if trimmed == ":Ia.eCon." || trimmed.starts_with(":Ia.eCon. ") {
+            flush_prose(&mut prose_buf, &mut body);
+            if !body.is_empty() {
+                body.push('\n');
+            }
+            let _ = write!(body, "    {}", raw_line);
+            active_atomic_close = Some(":eIa.eCon.");
+            continue;
+        }
+
+        // Any other native IaML tag line (e.g. :IaML.Document., :eIaML.Document.)
+        if trimmed.starts_with(':') {
+            flush_prose(&mut prose_buf, &mut body);
+            if !body.is_empty() {
+                body.push('\n');
+            }
+            let _ = write!(body, "    {}", trimmed);
+            continue;
+        }
+
+        // Accumulate plain prose lines (preserve blank lines for paragraph splitting)
+        if !prose_buf.is_empty() {
+            prose_buf.push('\n');
+        }
+        prose_buf.push_str(raw_line);
+    }
+
+    // Flush any unclosed payload or trailing prose
+    if in_payload {
+        let p_trimmed = payload_buf.trim();
+        if !p_trimmed.is_empty() {
+            emit_7kb_chunks(&mut body, p_trimmed, "      ");
+        }
         if !body.is_empty() {
             body.push('\n');
         }
-        if unit.kind == ThoughtKind::NativeTag {
-            let _ = write!(body, "    {}", unit.text);
-        } else {
-            let _ = write!(
-                body,
-                "    {} {}\n      {}\n    {}",
-                unit.kind.open_tag(),
-                unit.kind.label(),
-                unit.text,
-                unit.kind.close_tag()
-            );
-        }
+        let _ = write!(body, "    :ePayload.");
     }
+    flush_prose(&mut prose_buf, &mut body);
 
     if is_already_wrapped(raw_input) {
         return body;

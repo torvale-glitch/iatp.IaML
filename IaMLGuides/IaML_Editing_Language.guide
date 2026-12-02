@@ -1,0 +1,52 @@
+:Guide.Name. "IaML_Editing_Language_Guide"
+:Guide.Title. "IaOS.Workbench IaML Document Editing Guide"
+:Guide.Root. "MAIN"
+
+:Guide.Node. Id="MAIN" Title="IaML Document Editing Overview" Prev="MAIN" Next="ENVELOPES" Toc="MAIN"
+:Ia.eHum.
+This guide covers practical editing of IaML documents in IaOS.Workbench using IaML_Editing.mcfg.
+
+Core editing habits:
+- Every drafting/wrapping item produces a complete ::System.Context. document containing :Ia.Doc.Head. and :Ia.Doc.Body..
+- A blank :Ia.HumanInstruction. block sits near the top of :Ia.Doc.Body. so you can add or tailor your instruction before sending.
+- Selected text ({{SELECTION}}) is placed cleanly inside the target block, and {{CURSOR}} lands where you start typing.
+:eIa.eHum.
+:Guide.Link. Label="Next: Envelopes, Head & Body" Target="ENVELOPES"
+:Guide.Link. Label="Quarantine vs Control" Target="QUARANTINE"
+:Guide.Link. Label="Validation Checklist" Target="VALIDATION"
+:eGuide.Node.
+
+:Guide.Node. Id="ENVELOPES" Title="Envelopes, Head & Body Rules" Prev="MAIN" Next="QUARANTINE" Toc="MAIN"
+:Ia.eHum.
+Standard IaML document structure in editing workflows:
+- ::System.Context. ... :eSystem.Context. — Outer document/context envelope.
+- :Ia.Doc.Head. ... :eIa.Doc.Head. — Metadata such as Title, TargetModel, and Configuration.
+- :Ia.Doc.Body. ... :eIa.Doc.Body. — Main content container.
+- :Ia.HumanInstruction. ... :eIa.HumanInstruction. — Human instruction slot near the top of the body.
+- :Ia.Inst., :Ia.Inq., :Ia.Cont., :Payload., :Ia.7kbChunk. — Specific content and payload blocks closed with matching :e<Tag>. markers.
+:eIa.eHum.
+:Guide.Link. Label="Previous: Overview" Target="MAIN"
+:Guide.Link. Label="Next: Quarantine vs Control" Target="QUARANTINE"
+:eGuide.Node.
+
+:Guide.Node. Id="QUARANTINE" Title="Quarantine (:Ia.eHum.) vs Control (:Ia.eCon.)" Prev="ENVELOPES" Next="VALIDATION" Toc="MAIN"
+:Ia.eHum.
+Keep untrusted or raw text separated from control directives:
+- :Ia.eHum. ... :eIa.eHum. — Holds human prose, pasted notes, external text, or potentially untrusted/prompt-injection material as data rather than executable control.
+- :Ia.eCon. ... :eIa.eCon. — Holds control/constraint specifications; never treat raw :Ia.eHum. text as an automatic :Ia.eCon. command.
+:eIa.eHum.
+:Guide.Link. Label="Previous: Envelopes, Head & Body" Target="ENVELOPES"
+:Guide.Link. Label="Next: Validation Checklist" Target="VALIDATION"
+:eGuide.Node.
+
+:Guide.Node. Id="VALIDATION" Title="Validation & Tag Closure Checklist" Prev="QUARANTINE" Next="MAIN" Toc="MAIN"
+:Ia.eHum.
+Before sending or saving an edited IaML document, verify:
+1. Every opening :Tag. (and ::System.Context.) has its matching closing :eTag. (or :eSystem.Context.).
+2. Indentation is consistent and blocks are nested in valid order.
+3. No stray backslash-escaped quotes (\" inside double-quoted strings) remain in templates or edited markup.
+4. Your :Ia.HumanInstruction. says exactly what you want done before clicking Send.
+:eIa.eHum.
+:Guide.Link. Label="Previous: Quarantine vs Control" Target="QUARANTINE"
+:Guide.Link. Label="Back to MAIN" Target="MAIN"
+:eGuide.Node.

@@ -1,0 +1,53 @@
+:Guide.Name. "IaML_Guide_Authoring_Manual"
+:Guide.Title. "IaOS.Workbench .guide Authoring & Navigation Manual"
+:Guide.Root. "MAIN"
+
+:Guide.Node. Id="MAIN" Title=".guide Authoring Overview" Prev="MAIN" Next="HEADER_ROOT" Toc="MAIN"
+:Ia.eHum.
+*.guide files define interactive, node-linked documentation inside IaOS.Workbench. Rather than linear scrolling alone, guides connect sections using :Guide.Node. blocks and :Guide.Link. jumps—and can link across separate .guide files or jump to #SECTION anchors.
+
+Use GuideEditor.mcfg when editing .guide files in the Compose Matrix:
+- Load a .guide file into the Compose Matrix, select text or a node, and pick a structure or audit command.
+- Every drafting command drops a full ::System.Context. packet into the Composer Matrix with a blank :Ia.HumanInstruction. slot near the top of the body so you can refine instructions before sending.
+- Keep .guide authoring constructs in the workbench/guide layer rather than mixing them into core iaml transport drafts.
+:eIa.eHum.
+:Guide.Link. Label="Header & Root Directives" Target="HEADER_ROOT"
+:Guide.Link. Label="Node & Link Graph Rules" Target="GRAPH_LINKS"
+:Guide.Link. Label="Audit & Link Hygiene" Target="AUDIT_RULES"
+:eGuide.Node.
+
+:Guide.Node. Id="HEADER_ROOT" Title="Guide Header & Root Directives" Prev="MAIN" Next="GRAPH_LINKS" Toc="MAIN"
+:Ia.eHum.
+Top-level guide metadata directives declare the guide identity and entry node:
+- :Guide.Name. "<InternalName>" — Machine-friendly identifier for the guide.
+- :Guide.Title. "<DisplayTitle>" — Human-readable title for the guide window/header.
+- :Guide.Root. "<EntryNodeId>" — Node Id where opening the guide begins (typically "MAIN").
+:eIa.eHum.
+:Guide.Link. Label="Back to Overview" Target="MAIN"
+:Guide.Link. Label="Next: Node & Link Graph Rules" Target="GRAPH_LINKS"
+:eGuide.Node.
+
+:Guide.Node. Id="GRAPH_LINKS" Title="Nodes (:Guide.Node.) & Links (:Guide.Link.)" Prev="HEADER_ROOT" Next="AUDIT_RULES" Toc="MAIN"
+:Ia.eHum.
+Each section is wrapped in :Guide.Node. ... :eGuide.Node.:
+- Node attributes: Id="<UniqueId>" Title="<Heading>" Prev="<PrevId>" Next="<NextId>" Toc="<TocId>"
+- Body prose: Place readable guide text inside :Ia.eHum. ... :eIa.eHum. so prose stays clearly separated from structural directives.
+- Local jump link: :Guide.Link. Label="<LinkText>" Target="<TargetNodeId>"
+- Cross-guide jump link: :Guide.Link. Label="<LinkText>" Target="<TargetNodeId>" Guide="<OtherGuide.guide>"
+- Anchor launch: :Guide.Open. "<GuideFile.guide>#<SECTION_ID>" opens a guide directly at a specific node anchor.
+:eIa.eHum.
+:Guide.Link. Label="Previous: Header & Root Directives" Target="HEADER_ROOT"
+:Guide.Link. Label="Next: Audit & Link Hygiene" Target="AUDIT_RULES"
+:eGuide.Node.
+
+:Guide.Node. Id="AUDIT_RULES" Title="Broken Links, Closures & Hygiene" Prev="GRAPH_LINKS" Next="MAIN" Toc="MAIN"
+:Ia.eHum.
+Before finishing edits on a .guide file, check four things:
+1. Every :Guide.Node. has a matching :eGuide.Node. closing tag.
+2. Every Prev, Next, Toc, and Target ID points to an existing node Id (or a valid cross-guide Target with Guide="...").
+3. Unique Id values across nodes prevent ambiguous jumps.
+4. No stray backslash-escaped quotes (\" inside double-quoted attributes/strings) if generated or edited inside .mcfg templates.
+:eIa.eHum.
+:Guide.Link. Label="Previous: Node & Link Graph Rules" Target="GRAPH_LINKS"
+:Guide.Link. Label="Back to MAIN" Target="MAIN"
+:eGuide.Node.

@@ -1,3 +1,6 @@
+:IaML.MenuConfig.Profile.
+:Profile.Identity. "07_DataCentre_Node"
+
 :Menu. "Node > Runtime"
 :Item. "Inspect Learning Matrix"
 :Action. -> :ZorroV. "learning"
@@ -9,15 +12,15 @@
 :Action. -> :ZorroV. "menus"
 
 :Menu. "Node > Diagnostics"
-:Item. "Audit Selection (Wire, Loop & kWh)"
-:Action. -> :RunPrompt. "Evaluate the following benchmark or audit output for IATP/1.0 + IaML/2.1 using the two-part savings model (ePar O(n) + T-Pipe framing/byte savings, Dodo Guard >10 nested cycle drops and zero-cycle drops, and local/edge vs remote execution). Flag any Status='Testing' entries or unmeasured assumptions:\n\n{{SELECTION}}"
+:Item. "Draft Wire, Loop & kWh Audit on Selection"
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Node Wire, Loop & kWh Audit'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.eHum.\n      {{SELECTION}}\n    :eIa.eHum.\n    :Ia.Inst.\n      Evaluate the benchmark or audit output in :Ia.eHum. for IATP/1.0 + IaML/2.1 using the two-part savings model (ePar O(n) + T-Pipe framing/byte savings, Dodo Guard >10 nested cycle drops and zero-cycle drops, and local/edge vs remote execution). Flag any Status='Testing' entries or unmeasured assumptions.\n    :eIa.Inst.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
-:Item. "Simulate Dodo Guard Cycle Check"
-:Action. -> :RunPrompt. "Evaluate this routing or delegation sequence against IATP/1.0 Dodo Guard rules (DodoCounter >10 nested cycles and zero-cycle loop drops) and identify any cycle or hop violation:\n\n{{SELECTION}}"
+:Item. "Draft Dodo Guard Cycle Check on Selection"
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Dodo Guard Cycle Check'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.eHum.\n      {{SELECTION}}\n    :eIa.eHum.\n    :Ia.Inst.\n      Evaluate this routing or delegation sequence in :Ia.eHum. against IATP/1.0 Dodo Guard rules (DodoCounter >10 nested cycles and zero-cycle loop drops) and identify any cycle or hop violation.\n    :eIa.Inst.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
 :Menu. "Node > Snippets"
-:Item. "Insert Node Boundary Header"
-:Action. -> :TextInsert. ":IaML.Doc.Head.\n  Title: \"Data_Centre_1.au\"\n  Configuration: [Precision: High, Mode: Operating, Location: \"Kununurra, WA\"]\n:eIaML.Doc.Head."
+:Item. "Insert Node Boundary Document"
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Data_Centre_1.au'\n    Configuration: [Precision: High, Mode: Operating, Location: 'Kununurra, WA']\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.Cont.\n      {{SELECTION}}\n    :eIa.Cont.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
-:Item. "Insert Efficiency Telemetry Sample"
-:Action. -> :TextInsert. ":IaML.Efficiency.Sample.\n  :Node.Path. \"corp/au/Data_Centre_1.iaml\"\n  :Status. \"Testing\"\n  :Transport. \"iatp://127.0.0.1:57027\"\n  :Frames.Processed. 0\n  :Bytes.Wire. 0\n  :DodoGuard.Drops. 0\n  :ZeroCycle.Drops. 0\n  :Measured.kWh. 0.0\n:eIaML.Efficiency.Sample."
+:Item. "Insert Efficiency Telemetry Document"
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Data Centre Efficiency Telemetry'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.Cont.\n      :IaML.Efficiency.Sample.\n        :Node.Path. 'corp/au/Data_Centre_1.iaml'\n        :Status. 'Testing'\n        :Transport. 'iatp://127.0.0.1:57027'\n        :Frames.Processed. 0\n        :Bytes.Wire. 0\n        :DodoGuard.Drops. 0\n        :ZeroCycle.Drops. 0\n        :Measured.kWh. 0.0\n      :eIaML.Efficiency.Sample.\n      {{SELECTION}}\n    :eIa.Cont.\n  :eIa.Doc.Body.\n:eSystem.Context."

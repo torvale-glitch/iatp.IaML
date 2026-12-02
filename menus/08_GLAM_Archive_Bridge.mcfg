@@ -1,3 +1,6 @@
+:IaML.MenuConfig.Profile.
+:Profile.Identity. "08_GLAM_Archive_Bridge"
+
 :Menu. "Archive > Storage & Bus"
 :Item. "Inspect Learning Spool"
 :Action. -> :ZorroV. "learning"
@@ -10,14 +13,14 @@
 
 :Menu. "Archive > MCP & Prompts"
 :Item. "Run MCP Echo Probe (tools/mcp_echo)"
-:Action. -> :ZorroV. "tools/mcp_echo|{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}"
+:Action. -> :ZorroV. "tools/mcp_echo|{'jsonrpc':'2.0','id':1,'method':'ping'}"
 
-:Item. "Catalog & Index Selection"
-:Action. -> :RunPrompt. "Catalog the archival records or metadata in {{SELECTION}} into structured IaML fields without inventing missing catalog IDs or dates:\n\n{{SELECTION}}"
+:Item. "Draft Catalog & Index Prompt for Selection"
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'GLAM Archive Catalog & Index'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.eHum.\n      {{SELECTION}}\n    :eIa.eHum.\n    :Ia.Inst.\n      Catalog the archival records or metadata in :Ia.eHum. into structured IaML fields without inventing missing catalog IDs or dates.\n    :eIa.Inst.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
 :Menu. "Archive > Snippets"
-:Item. "Insert Archive Item Tag"
-:Action. -> :TextInsert. ":IaML.Archive.Item.\n  :CatalogID. \"\"\n  :Date. \"\"\n  :Status. \"Testing\"\n:eIaML.Archive.Item."
+:Item. "Insert Archive Item Document"
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'GLAM Archive Item'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.Cont.\n      :IaML.Archive.Item.\n        :CatalogID. ''\n        :Date. ''\n        :Status. 'Testing'\n      :eIaML.Archive.Item.\n      {{SELECTION}}\n    :eIa.Cont.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
-:Item. "Insert A2A Audit Envelope"
-:Action. -> :TextInsert. ":IaML.A2A.Envelope.\n  :A2A.Version. \"1.0\"\n  :Sender.Node. \"local://iaos.workbench\"\n  :Target.Capability. \"IaML.Document.reasoning.audit\"\n  :Payload.\n    \n  :ePayload.\n:eIaML.A2A.Envelope."
+:Item. "Insert A2A Audit Envelope Document"
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'A2A Audit Envelope'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.Cont.\n      :IaML.A2A.Envelope.\n        :A2A.Version. '1.0'\n        :Sender.Node. 'local://iaos.workbench'\n        :Target.Capability. 'IaML.Document.reasoning.audit'\n        :Payload.\n          {{SELECTION}}\n        :ePayload.\n      :eIaML.A2A.Envelope.\n    :eIa.Cont.\n  :eIa.Doc.Body.\n:eSystem.Context."

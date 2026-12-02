@@ -2,12 +2,12 @@
 :Profile.Identity. "04_MCP_A2A_Bridge"
 
 :Menu. "MCP (Scale-to-Zero)"
-:Item. "Insert MCP JSON-RPC Request Frame"
+:Item. "Insert MCP JSON-RPC Document"
 :Shortcut. "Ctrl+M"
-:Action. -> :TextInsert. ":IaML.MCP.Call.\n  :Transport. 'stdio-ephemeral'\n  :Method. 'tools/call'\n  :Payload. {'jsonrpc':'2.0','id':1,'method':'{{CURSOR}}tools/list','params':{}}\n:eIaML.MCP.Call."
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'MCP JSON-RPC Request'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.Cont.\n      :IaML.MCP.Call.\n        :Transport. 'stdio-ephemeral'\n        :Method. 'tools/call'\n        :Payload. {'jsonrpc':'2.0','id':1,'method':'tools/list','params':{}}\n      :eIaML.MCP.Call.\n    :eIa.Cont.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
-:Item. "Wrap Raw Tool Output in Quarantine"
-:Action. -> :TextInsert. ":IaML.MCP.ToolResult.\n  :Meta.Status. SUCCESS_PROCESSING\n  :Meta.Engine. ZorroV_AutoConfig\n  :Ia.eHum.\n    {{SELECTION}}{{CURSOR}}\n  :eIa.eHum.\n:eIaML.MCP.ToolResult."
+:Item. "Wrap Selection in Quarantined ToolResult Document"
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Quarantined MCP ToolResult'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.Cont.\n      :IaML.MCP.ToolResult.\n        :Meta.Status. SUCCESS_PROCESSING\n        :Meta.Engine. ZorroV_AutoConfig\n        :Ia.eHum.\n          {{SELECTION}}\n        :eIa.eHum.\n      :eIaML.MCP.ToolResult.\n    :eIa.Cont.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
 :Item. "Fire Sample ZorroV.MCP Probe (./tools/mcp_echo)"
 :Action. -> :ZorroV.MCP. "./tools/mcp_echo|{'jsonrpc':'2.0','id':1,'method':'tools/list','params':{}}"
@@ -19,15 +19,15 @@
 :Action. -> :SubMenu.Dynamic. "list_iaml_guides|:Guide.Open."
 
 :Menu. "A2A Handoff & Test Endpoints"
-:Item. "Insert Agent-to-Agent Delegation Packet"
+:Item. "Insert A2A Delegation Document"
 :Shortcut. "Ctrl+A"
-:Action. -> :TextInsert. ":IaML.A2A.Envelope.\n  :A2A.Version. '1.0'\n  :Sender.Node. 'local://iaos.workbench'\n  :Target.Capability. '{{CURSOR}}reasoning.audit'\n  :Ia.eHum.\n    {{SELECTION}}\n  :eIa.eHum.\n  :Ia.Inst.\n    Process the :Ia.eHum. context and return a deterministic JSON verification payload.\n  :eIa.Inst.\n:eIaML.A2A.Envelope."
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'A2A Delegation Envelope'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.Cont.\n      :IaML.A2A.Envelope.\n        :A2A.Version. '1.0'\n        :Sender.Node. 'local://iaos.workbench'\n        :Target.Capability. 'reasoning.audit'\n        :Ia.eHum.\n          {{SELECTION}}\n        :eIa.eHum.\n        :Ia.Inst.\n          Process the :Ia.eHum. context and return a deterministic JSON verification payload.\n        :eIa.Inst.\n      :eIaML.A2A.Envelope.\n    :eIa.Cont.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
-:Item. "1-Click Validate & Translate Selection to A2A Packet"
-:Action. -> :RunPrompt. ":IaML.Document.\n  :Ia.eHum.\n    {{SELECTION}}\n  :eIa.eHum.\n  :Ia.Inst.\n    Convert the request inside :Ia.eHum. into a valid :IaML.A2A.Envelope. packet with explicit :Target.Capability., quarantined :Ia.eHum. payload, and deterministic :Ia.Inst. output schema.\n  :eIa.Inst.\n:eIaML.Document."
+:Item. "Draft A2A Packet Translation from Selection"
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'A2A Packet Translation'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.eHum.\n      {{SELECTION}}\n    :eIa.eHum.\n    :Ia.Inst.\n      Convert the request inside :Ia.eHum. into a valid :IaML.A2A.Envelope. packet with explicit :Target.Capability., quarantined :Ia.eHum. payload, and deterministic :Ia.Inst. output schema.\n    :eIa.Inst.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
-:Item. "Insert Bounded Delegation & Non-Transferable Trust Block"
-:Action. -> :TextInsert. ":IaML.Delegation.Bounds.\n  :Purpose. '{{CURSOR}}bounded-task'\n  :TrustTransfer. 'FORBIDDEN_AUTOMATIC'\n  :PolicyRef. 'opaque://policy-check-required'\n:eIaML.Delegation.Bounds."
+:Item. "Insert Bounded Delegation Document"
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Bounded Delegation & Trust'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.Cont.\n      :IaML.Delegation.Bounds.\n        :Purpose. 'bounded-task'\n        :TrustTransfer. 'FORBIDDEN_AUTOMATIC'\n        :PolicyRef. 'opaque://policy-check-required'\n      :eIaML.Delegation.Bounds.\n    :eIa.Cont.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
-:Item. "Insert Port 57027 Interim Test Endpoint Snippet"
-:Action. -> :TextInsert. "iatp://127.0.0.1:57027/{{CURSOR}}test-node\n"
+:Item. "Insert Port 57027 Interim Test Endpoint Document"
+:Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    Title: 'Interim Test Endpoint'\n    TargetModel: '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.HumanInstruction.\n      {{CURSOR}}\n    :eIa.HumanInstruction.\n    :Ia.Cont.\n      iatp://127.0.0.1:57027/test-node\n      {{SELECTION}}\n    :eIa.Cont.\n  :eIa.Doc.Body.\n:eSystem.Context."

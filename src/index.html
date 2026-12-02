@@ -51,6 +51,21 @@
             border-color: #00a2ff;
             box-shadow: 0 0 8px rgba(0,162,255,0.3);
         }
+        .stop-btn {
+            background: #2a0d12;
+            border: 1px solid #ef4444;
+            color: #fca5a5;
+        }
+        .stop-btn:hover:not(:disabled) {
+            background: #ef4444;
+            color: #ffffff;
+            border-color: #f87171;
+            box-shadow: 0 0 8px rgba(239,68,68,0.45);
+        }
+        .stop-btn:disabled {
+            opacity: 0.4;
+            cursor: default;
+        }
 
         .splitter-v, .splitter-h {
             background: #111;
@@ -169,6 +184,21 @@
             opacity: 1;
             border-color: #00a2ff;
         }
+
+        #btn-save-log:hover {
+            background: #373f4b;
+            border-color: #8b949e;
+        }
+
+        #btn-save-log:active {
+            transform: translateY(1px);
+            box-shadow: none;
+            background: #1f242c;
+        }
+
+        .group\/sub:hover > ul.mcfg-submenu {
+            display: block;
+        }
     </style>
 </head>
 <body class="h-screen w-screen flex flex-col overflow-hidden">
@@ -187,8 +217,8 @@
             <div id="mcfg-runtime-menus" class="flex gap-1 text-zinc-400 font-bold tracking-wide relative pl-2 border-l border-zinc-800"></div>
         </div>
         <div class="flex items-center gap-3">
-            <button id="layout-mode-btn" onclick="toggleLayoutMode()" class="toolbar-btn text-[10px] text-amber-400 border-amber-700/50 font-mono">Mode: 4-Pane</button>
-            <span class="text-zinc-500 text-right text-[11px] font-mono">System.Active</span>
+                        <button id="amiga-zoom-btn" type="button" onclick="cycleComposerAmigaFocus()" class="toolbar-btn text-[11px] py-0.5 px-2 text-amber-300 border-amber-800/50" title="4-Pane View (Click for 2-Pane)">▣</button>
+            <!-- REPLACED  with above AB 2 XII 2026 - button id="layout-mode-btn" onclick="toggleLayoutMode()" class="toolbar-btn text-[10px] text-amber-400 border-amber-700/50 font-mono" Quad Mode /button -->
         </div>
     </div>
 
@@ -198,8 +228,10 @@
 
                 <!-- INTENT COMPOSER HEADER VIEW -->
                 <div class="h-9 border-b border-zinc-800 bg-[#121212] flex items-center justify-between px-3 shrink-0">
-                    <span class="font-bold text-[#00a2ff] text-xs font-mono">EdIAML: Intent Composer Matrix</span>
-
+                    <div class="flex items-center gap-2">
+                        <button id="amiga-zoom-btn" type="button" onclick="cycleComposerAmigaFocus()" class="toolbar-btn text-[11px] py-0.5 px-2 text-amber-300 border-amber-800/50" title="4-Pane View (Click for 2-Pane)">▣</button>
+                        <span class="font-bold text-[#00a2ff] text-xs font-mono">IaOS.Ed: Intent Composer Matrix</span>
+                    </div>
                     <div class="flex items-center gap-1.5 bg-black/40 px-2 py-0.5 rounded border border-zinc-800/60">
                         <span class="text-zinc-500 font-mono text-[10px] tracking-tight">Model:</span>
                         <select id="model-selector" class="bg-black text-cyan-400 border border-zinc-800 px-1.5 py-0.5 rounded text-[11px] outline-none cursor-pointer font-mono max-w-[160px]"></select>
@@ -225,9 +257,12 @@
                     <div class="editor-container">
                         <textarea id="editor-input" class="code-style" placeholder="Draft input structure here... (Ctrl+Enter to route packet)" spellcheck="false" autocomplete="off"></textarea>
                     </div>
-                    <div class="flex justify-between items-center mt-2 shrink-0">
-                        <span class="text-[10px] text-zinc-500 font-mono">Press Ctrl+Enter to dispatch</span>
-                        <button onclick="executeInput()" class="toolbar-btn border-blue-500/30 text-[#00a2ff]">Send Packet</button>
+                    <div class="flex justify-between items-center mt-2 shrink-0 gap-2">
+                        <span class="text-[10px] text-zinc-500 font-mono">Ctrl+Enter to dispatch • Alt+S to kill stream</span>
+                        <div class="flex items-center gap-1.5">
+                            <button id="btn-stop-stream" type="button" onclick="stopModelStream()" disabled class="toolbar-btn stop-btn text-[10px] py-0.5 px-2.5 font-mono" title="Stop active model stream (Alt+S)">Stop (Alt+S)</button>
+                            <button id="btn-send-packet" type="button" onclick="executeInput()" class="toolbar-btn border-blue-500/30 text-[#00a2ff]">Send Packet</button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -270,15 +305,20 @@
                     <span id="canvas-logo-fallback" class="text-[10px] text-zinc-500 font-mono tracking-widest uppercase">IaMLCase</span>
                 </div>
 
-                <div id="canvas-output" class="flex-1 overflow-y-auto p-3 pr-36 text-xs font-mono text-emerald-400 min-h-0"></div>
+                <div id="canvas-output" class="flex-1 overflow-y-auto p-3 text-xs font-mono text-emerald-400 min-h-0"></div>
             </div>
 
             <div id="h2-splitter" class="splitter-h shrink-0"><div class="w-8 h-1 bg-zinc-700 rounded-full"></div></div>
 
             <div id="pane-bottom-right" class="pane flex-1 m-0.5 relative min-h-0" style="flex-basis: 50%;">
-                <div class="h-9 border-b border-zinc-800 bg-[#121212] flex items-center justify-between px-3 shrink-0">
-                    <span class="font-bold text-cyan-400 text-xs font-mono">ZorroV Diagnostics (eCon)</span>
+                <div id="zorrov-header" style="display:flex;align-items:center;justify-content:space-between;width:100%;padding:4px 8px;box-sizing:border-box;">
+                    <span style="font-size:12px;font-weight:700;letter-spacing:0.04em;">ZorroV Diagnostics</span>
+                    <button id="btn-save-log" type="button" onclick="saveSessionLogManual()"
+                        style="padding:2px 9px;font-size:11px;font-weight:600;color:#e6edf3;background:#2b313a;border:1px solid #6e7681;border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,0.45);cursor:pointer;">
+                        Save Log
+                    </button>
                 </div>
+
                 <div class="flex-1 p-3 text-xs bg-black text-cyan-400 flex flex-col min-h-0">
                     <div id="envyram-bar" class="flex justify-between items-end border-b border-zinc-900 pb-1 shrink-0 font-mono">
                         <span>ZORROV BUS: <span id="ram-bus-status" class="text-[#00a2ff] font-bold">READY (0x0)</span></span>
@@ -300,15 +340,40 @@
         const canvasBox = document.getElementById('canvas-output');
         const ramBox = document.getElementById('ram-allocations');
         const busStatus = document.getElementById('ram-bus-status');
+        const stopStreamBtn = document.getElementById('btn-stop-stream');
 
         let eParEnabled = true;
         let chatFocusMode = false;
+        let isStreamActive = false;
+
+        function setStreamRunningState(running) {
+            isStreamActive = Boolean(running);
+            if (stopStreamBtn) {
+                stopStreamBtn.disabled = !isStreamActive;
+            }
+        }
+
+        async function stopModelStream() {
+            if (!invoke) return;
+            try {
+                const msg = await invoke('stop_model_stream');
+                if (ramBox) {
+                    ramBox.innerText += `\n[KILL SWITCH] ${msg}`;
+                    ramBox.scrollTop = ramBox.scrollHeight;
+                }
+            } catch (err) {
+                if (ramBox) {
+                    ramBox.innerText += `\n[KILL SWITCH ERROR] ${err}`;
+                    ramBox.scrollTop = ramBox.scrollHeight;
+                }
+            }
+        }
 
         function escapeHtml(text) {
             return String(text)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;');
+                .replace(/&/g, '&')
+                .replace(/</g, '<')
+                .replace(/>/g, '>');
         }
 
         function syncEditor() {}
@@ -319,13 +384,17 @@
             const start = inputBox.selectionStart, end = inputBox.selectionEnd;
             const text = inputBox.value;
             inputBox.value = text.substring(0, start) + `${open}\n  ${text.substring(start, end)}\n${close}` + text.substring(end);
-            syncEditor(); inputBox.focus();
+            syncEditor();
+            inputBox.focus();
+            syncInputSelection();
         }
 
         function injectBoilerplate() {
             inputBox.value = `::System.Context.\n  :IaML.Doc.Head.\n    Title: "Sovereign Intent Packet"\n    Configuration: [Precision: High, Mode: Operating]\n  :eIaML.Doc.Head.\n\n  :IaML.Doc.Body.\n    :Ia.Inst.\n      \n    :eIa.Inst.\n  :eIaML.Doc.Body.\n:eSystem.Context.`;
-            syncEditor(); inputBox.focus();
+            syncEditor();
+            inputBox.focus();
             inputBox.selectionStart = inputBox.selectionEnd = 178;
+            syncInputSelection();
         }
 
         function toggleLayoutMode() {
@@ -391,18 +460,49 @@
             });
             inputBox.value = parsed;
             syncEditor();
+            syncInputSelection();
             ramBox.innerText += `\n[ePar RUST CORE] Segmented into :Ia.Inst. / :Ia.Inq. / :Ia.Cont. units.`;
             ramBox.scrollTop = ramBox.scrollHeight;
         }
 
-        function expandMenuTemplate(rawTemplate) {
-            const start = inputBox.selectionStart;
-            const end = inputBox.selectionEnd;
-            const selectedText = inputBox.value.substring(start, end);
+        let cachedInputSel = { start: 0, end: 0, text: "" };
 
-            let expanded = (rawTemplate || "")
-                .replace(/\{\{SELECTION\}\}/g, selectedText)
-                .replace(/\{\{ACTIVE_MODEL\}\}/g, modelSelector.value || "local-llm");
+        function syncInputSelection() {
+            if (!inputBox) return;
+            const start = inputBox.selectionStart ?? 0;
+            const end = inputBox.selectionEnd ?? 0;
+            cachedInputSel = {
+                start,
+                end,
+                text: inputBox.value.substring(start, end)
+            };
+        }
+
+        if (inputBox) {
+            ["select", "keyup", "mouseup", "input"].forEach((evt) =>
+                inputBox.addEventListener(evt, syncInputSelection)
+            );
+        }
+
+        function getInputSelection() {
+            syncInputSelection();
+            if (cachedInputSel.text.length > 0) return cachedInputSel;
+            const start = inputBox?.selectionStart ?? 0;
+            const end = inputBox?.selectionEnd ?? 0;
+            return {
+                start,
+                end,
+                text: inputBox ? inputBox.value.substring(start, end) : ""
+            };
+        }
+
+        function expandMenuTemplate(rawTemplate, replaceWholeBuffer = false) {
+            const sel = getInputSelection();
+            const selectedText = sel.text;
+
+            let expanded = String(rawTemplate || "")
+                .replace(/\{\{SELECTION\}\}/g, () => selectedText)
+                .replace(/\{\{ACTIVE_MODEL\}\}/g, () => modelSelector?.value || "local-llm");
 
             const cursorMarker = "{{CURSOR}}";
             const markerIdx = expanded.indexOf(cursorMarker);
@@ -410,37 +510,199 @@
                 expanded = expanded.replace(cursorMarker, "");
             }
 
-            const newText = inputBox.value.substring(0, start) + expanded + inputBox.value.substring(end);
+            if (replaceWholeBuffer) {
+                inputBox.value = expanded;
+                syncEditor();
+                inputBox.focus();
+                const caretPos = markerIdx !== -1 ? markerIdx : expanded.length;
+                inputBox.setSelectionRange(caretPos, caretPos);
+                syncInputSelection();
+                return;
+            }
+
+            const newText = inputBox.value.substring(0, sel.start) + expanded + inputBox.value.substring(sel.end);
             inputBox.value = newText;
             syncEditor();
             inputBox.focus();
 
-            const caretPos = markerIdx !== -1 ? start + markerIdx : start + expanded.length;
+            const caretPos = markerIdx !== -1 ? sel.start + markerIdx : sel.start + expanded.length;
             inputBox.setSelectionRange(caretPos, caretPos);
+            syncInputSelection();
+        }
+
+        function buildMenuTree(menus) {
+            const root = { label: "", children: new Map(), items: [] };
+
+            for (const menu of menus || []) {
+                const parts = String(menu.name || "")
+                    .split(">")
+                    .map((s) => s.trim())
+                    .filter(Boolean);
+
+                if (parts.length === 0) continue;
+
+                let cursor = root;
+                for (const part of parts) {
+                    if (!cursor.children.has(part)) {
+                        cursor.children.set(part, { label: part, children: new Map(), items: [] });
+                    }
+                    cursor = cursor.children.get(part);
+                }
+
+                if (Array.isArray(menu.items)) {
+                    cursor.items.push(...menu.items);
+                }
+            }
+
+            return root;
+        }
+
+        function encodeActionArg(val) {
+            return btoa(unescape(encodeURIComponent(String(val ?? ""))));
+        }
+
+        function normalizeActionType(actionType) {
+            return String(actionType || "")
+                .trim()
+                .replace(/^:/, "")
+                .replace(/\.$/, "");
+        }
+
+        function renderSubMenuBranch(node, depth = 1) {
+            const ul = document.createElement("ul");
+            ul.className =
+                depth === 1
+                    ? "mcfg-submenu hidden absolute left-0 top-full min-w-[230px] bg-[#11151c] border border-zinc-700 rounded shadow-xl py-1 z-50"
+                    : "mcfg-submenu hidden absolute left-full top-0 min-w-[230px] bg-[#11151c] border border-zinc-700 rounded shadow-xl py-1 z-50";
+
+            for (const childNode of node.children.values()) {
+                const li = document.createElement("li");
+                li.className = "relative group/sub";
+
+                const trigger = document.createElement("button");
+                trigger.type = "button";
+                trigger.className =
+                    "w-full text-left px-3 py-1.5 text-xs text-amber-300 hover:bg-zinc-800 flex items-center justify-between gap-3 font-mono";
+                trigger.innerHTML = `<span>${escapeHtml(childNode.label)}</span><span class="text-zinc-400">▸</span>`;
+
+                const childList = renderSubMenuBranch(childNode, depth + 1);
+
+                trigger.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    ul.querySelectorAll(":scope > li > ul.mcfg-submenu").forEach((sib) => {
+                        if (sib !== childList) sib.classList.add("hidden");
+                    });
+                    childList.classList.toggle("hidden");
+                });
+
+                li.appendChild(trigger);
+                li.appendChild(childList);
+                ul.appendChild(li);
+            }
+
+            if (node.children.size > 0 && node.items.length > 0) {
+                const sep = document.createElement("li");
+                sep.className = "my-1 border-t border-zinc-800";
+                ul.appendChild(sep);
+            }
+
+            for (const item of node.items) {
+                const isSpacer =
+                    !item.label || /^[-─═]{3,}$/.test(item.label.trim()) || item.action_value === "spacer";
+                if (isSpacer) {
+                    const hr = document.createElement("li");
+                    hr.className = "my-1 border-t border-zinc-800";
+                    ul.appendChild(hr);
+                    continue;
+                }
+
+                const li = document.createElement("li");
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className =
+                    "w-full text-left px-3 py-1.5 text-xs text-zinc-200 hover:bg-[#00a2ff] hover:text-black flex items-center justify-between gap-4 font-mono";
+
+                const cleanAction = normalizeActionType(item.action_type);
+                const rawVal = String(item.action_value ?? "");
+                btn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    closeAllMcfgMenus();
+                    dispatchMenuAction(cleanAction, rawVal);
+                });
+
+                const shortcutHtml = item.shortcut
+                    ? `<span class="text-[10px] text-zinc-500 ml-2">${escapeHtml(item.shortcut)}</span>`
+                    : "";
+                btn.innerHTML = `<span>${escapeHtml(item.label)}</span>${shortcutHtml}`;
+
+                li.appendChild(btn);
+                ul.appendChild(li);
+            }
+
+            return ul;
+        }
+
+        function closeAllMcfgMenus() {
+            document.querySelectorAll(".mcfg-submenu").forEach((el) => el.classList.add("hidden"));
+        }
+
+        function renderMenus(menus, containerId = "mcfg-runtime-menus") {
+            const bar = document.getElementById(containerId);
+            if (!bar) return;
+            bar.innerHTML = "";
+
+            const tree = buildMenuTree(menus);
+
+            for (const topNode of tree.children.values()) {
+                const wrap = document.createElement("div");
+                wrap.className = "relative inline-block mr-1";
+
+                const topBtn = document.createElement("button");
+                topBtn.type = "button";
+                topBtn.className =
+                    "px-2 py-1 hover:bg-[#111] hover:text-white rounded transition-all flex items-center gap-1 text-xs font-mono";
+                topBtn.innerHTML = `<span>${escapeHtml(topNode.label)}</span><span class="text-[10px] text-zinc-500">▾</span>`;
+
+                const dropdown = renderSubMenuBranch(topNode, 1);
+
+                topBtn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    const willOpen = dropdown.classList.contains("hidden");
+                    closeAllMcfgMenus();
+                    if (willOpen) dropdown.classList.remove("hidden");
+                });
+
+                wrap.appendChild(topBtn);
+                wrap.appendChild(dropdown);
+                bar.appendChild(wrap);
+            }
+        }
+
+        if (!window.__mcfgOutsideClickBound) {
+            window.__mcfgOutsideClickBound = true;
+            document.addEventListener("click", () => closeAllMcfgMenus());
         }
 
         async function dispatchMenuAction(type, value) {
             if (!invoke) return;
-            ramBox.innerText += `\n[MCFG INTERCEPT] Dispatching [:${type}.]`;
+            const cleanType = normalizeActionType(type);
+            ramBox.innerText += `\n[MCFG INTERCEPT] Dispatching [:${cleanType}.]`;
             ramBox.scrollTop = ramBox.scrollHeight;
 
-            if (type === "TextInsert") {
-                expandMenuTemplate(value);
+            if (cleanType === "TextInsert") {
+                expandMenuTemplate(value, false);
             }
-            else if (type === "RunPrompt") {
-                expandMenuTemplate(value);
+            else if (cleanType === "RunPrompt") {
+                expandMenuTemplate(value, true);
                 await executeInput();
             }
-            else if (type === "SubMenu.Dynamic" || type === "SubMenu") {
+            else if (cleanType === "SubMenu.Dynamic" || cleanType === "SubMenu") {
                 busStatus.textContent = "BUS_BUSY (0x1)";
                 try {
                     const rawSpec = (value || "list_iaml_guides|:Guide.Open.").trim();
                     const [cmdPart, actionPart] = rawSpec.split("|");
                     const cmdName = (cmdPart || "list_iaml_guides").trim();
-                    const actionType = (actionPart || ":Guide.Open.")
-                        .trim()
-                        .replace(/^:/, "")
-                        .replace(/\.$/, "");
+                    const actionType = normalizeActionType(actionPart || ":Guide.Open.");
 
                     const entries = await invoke(cmdName);
                     const list = Array.isArray(entries) ? entries : [];
@@ -452,7 +714,7 @@
                             const name = typeof item === "string"
                                 ? item
                                 : (item.filename || item.file_name || item.name || String(item));
-                            const safeVal = btoa(unescape(encodeURIComponent(name)));
+                            const safeVal = encodeActionArg(name);
                             return `<button type="button"
                                 class="toolbar-btn text-[11px] text-cyan-300 border-cyan-800/50 mr-1.5 mb-1.5"
                                 onclick="dispatchMenuAction('${escapeHtml(actionType)}', decodeURIComponent(escape(atob('${safeVal}'))))">${escapeHtml(name)}</button>`;
@@ -472,7 +734,7 @@
                 ramBox.scrollTop = ramBox.scrollHeight;
                 busStatus.textContent = "READY (0x0)";
             }
-            else if (type === "Guide.Open" || type === "Guide" || type.startsWith("Guide.")) {
+            else if (cleanType === "Guide.Open" || cleanType === "Guide" || cleanType.startsWith("Guide.")) {
                 busStatus.textContent = "BUS_BUSY (0x1)";
                 try {
                     const [rawFile, rawNode] = (value || "").trim().split(/[|#]/);
@@ -489,7 +751,7 @@
                 ramBox.scrollTop = ramBox.scrollHeight;
                 busStatus.textContent = "READY (0x0)";
             }
-            else if (type === "System.Shell" || type === "SystemShell") {
+            else if (cleanType === "System.Shell" || cleanType === "SystemShell") {
                 busStatus.textContent = "BUS_BUSY (0x1)";
                 try {
                     const res = await invoke('execute_system_shell', { cmdStr: value });
@@ -500,7 +762,7 @@
                 }
                 busStatus.textContent = "READY (0x0)";
             }
-            else if (type === "Zorro.Hotplug" || type === "ZorroV.Hotplug" || type === "ZorroV") {
+            else if (cleanType === "Zorro.Hotplug" || cleanType === "ZorroV.Hotplug" || cleanType === "ZorroV") {
                 busStatus.textContent = "BUS_BUSY (0x1)";
                 try {
                     const res = await invoke('execute_zorro_hotplug', { targetPath: value });
@@ -511,7 +773,7 @@
                 ramBox.scrollTop = ramBox.scrollHeight;
                 busStatus.textContent = "READY (0x0)";
             }
-            else if (type === "ZorroV.MCP") {
+            else if (cleanType === "ZorroV.MCP") {
                 busStatus.textContent = "BUS_BUSY (0x1)";
                 try {
                     const [binPath, rpcPayload] = (value || "").split('|');
@@ -526,7 +788,7 @@
                 }
                 busStatus.textContent = "READY (0x0)";
             }
-            else if (type === "AiOS.ModelSwap" || type === "Ia.ModelSwap") {
+            else if (cleanType === "AiOS.ModelSwap" || cleanType === "Ia.ModelSwap") {
                 modelSelector.value = value;
                 historyBox.innerText += `\n[Core System Engine] Model context reassigned -> ${value}`;
             }
@@ -539,28 +801,130 @@
                 if (!activeMcfg) return;
 
                 const menus = await invoke('load_menu_config', { filename: activeMcfg });
-                const container = document.getElementById('mcfg-runtime-menus');
-
-                container.innerHTML = menus.map(menu => {
-                    const itemsHtml = menu.items.map(item => {
-                        const shortcutHtml = item.shortcut ? `<span class="text-zinc-600 font-sans text-[10px] ml-auto pl-4">${escapeHtml(item.shortcut)}</span>` : '';
-                        const safeVal = btoa(unescape(encodeURIComponent(item.action_value || "")));
-                        return `<div class="px-3 py-1.5 hover:bg-[#00a2ff] hover:text-black cursor-pointer transition-all font-mono text-[11px] flex items-center"
-                                     onclick="dispatchMenuAction('${item.action_type}', decodeURIComponent(escape(atob('${safeVal}'))))">
-                                    <span>${escapeHtml(item.label)}</span>${shortcutHtml}
-                                </div>`;
-                    }).join('');
-
-                    return `<div class="relative group">
-                                <button class="px-2 py-1 hover:bg-[#111] hover:text-white rounded transition-all flex items-center gap-1">${escapeHtml(menu.name)} <span class="text-[8px] text-zinc-600">▼</span></button>
-                                <div class="hidden group-hover:block absolute top-full left-0 bg-[#0d0d0d] border border-zinc-800 rounded mt-0.5 py-1 min-w-[200px] shadow-2xl z-50">${itemsHtml}</div>
-                            </div>`;
-                }).join('');
+                renderMenus(menus, 'mcfg-runtime-menus');
 
                 ramBox.innerText += `\n[MCFG SWAP] Ingested menu profile: ${activeMcfg}`;
                 ramBox.scrollTop = ramBox.scrollHeight;
             } catch (err) {
                 historyBox.innerText += `\nMCFG LOAD FAILURE: ${err}`;
+            }
+        }
+
+        let paneCycleIndex = 0;
+        const paneCycleModes = ["4-Pane", "2-Pane", "1-Pane"];
+        let lastFocusedPaneId = "pane-top-left";
+        let activeDocName = "untitled.txt";
+
+        document.addEventListener("focusin", (e) => {
+            const pane = e.target.closest?.(".pane");
+            if (pane && pane.id) {
+                lastFocusedPaneId = pane.id;
+            }
+        });
+
+        function cyclePaneZoomMode() {
+            paneCycleIndex = (paneCycleIndex + 1) % paneCycleModes.length;
+            const mode = paneCycleModes[paneCycleIndex];
+            const btn = document.getElementById("layout-mode-btn");
+            const allPanes = [paneTopLeft, paneBottomLeft, paneTopRight, paneBottomRight];
+            const allSplitters = [
+                document.getElementById("v-splitter"),
+                document.getElementById("h1-splitter"),
+                document.getElementById("h2-splitter")
+            ];
+
+            allPanes.forEach((p) => {
+                if (!p) return;
+                p.style.display = "flex";
+                p.style.flexBasis = "50%";
+                p.style.flex = "1 1 50%";
+            });
+            allSplitters.forEach((s) => {
+                if (s) s.style.display = "flex";
+            });
+            if (leftCol) {
+                leftCol.style.display = "flex";
+                leftCol.style.flexBasis = "50%";
+                leftCol.style.flex = "1 1 50%";
+            }
+            if (rightCol) {
+                rightCol.style.display = "flex";
+                rightCol.style.flexBasis = "50%";
+                rightCol.style.flex = "1 1 50%";
+            }
+
+            if (mode === "2-Pane") {
+                if (paneBottomRight) paneBottomRight.style.display = "none";
+                if (paneBottomLeft) paneBottomLeft.style.display = "none";
+                if (document.getElementById("h1-splitter")) document.getElementById("h1-splitter").style.display = "none";
+                if (document.getElementById("h2-splitter")) document.getElementById("h2-splitter").style.display = "none";
+                if (paneTopLeft) paneTopLeft.style.flex = "1 1 100%";
+                if (paneTopRight) paneTopRight.style.flex = "1 1 100%";
+            } else if (mode === "1-Pane") {
+                const target = document.getElementById(lastFocusedPaneId) || paneTopLeft;
+                allSplitters.forEach((s) => {
+                    if (s) s.style.display = "none";
+                });
+                allPanes.forEach((p) => {
+                    if (!p) return;
+                    p.style.display = p === target ? "flex" : "none";
+                    if (p === target) p.style.flex = "1 1 100%";
+                });
+                if (leftCol) {
+                    const hasLeft = leftCol.contains(target);
+                    leftCol.style.display = hasLeft ? "flex" : "none";
+                    leftCol.style.flex = hasLeft ? "1 1 100%" : "0 0 0%";
+                }
+                if (rightCol) {
+                    const hasRight = rightCol.contains(target);
+                    rightCol.style.display = hasRight ? "flex" : "none";
+                    rightCol.style.flex = hasRight ? "1 1 100%" : "0 0 0%";
+                }
+            }
+
+            if (btn) btn.innerText = `View: ${mode}`;
+        }
+
+        function triggerLoadEditorFile() {
+            const picker = document.getElementById("file-loader-input");
+            if (picker) picker.click();
+        }
+
+        function handlePickedEditorFile(event) {
+            const file = event?.target?.files?.[0];
+            if (!file || !inputBox) return;
+            activeDocName = file.name || "loaded_doc.txt";
+            const reader = new FileReader();
+            reader.onload = () => {
+                inputBox.value = String(reader.result ?? "");
+                syncEditor();
+                syncInputSelection();
+                inputBox.focus();
+                if (ramBox) {
+                    ramBox.innerText += `\n[EDITOR LOAD] Loaded ${activeDocName} into Compose Matrix.`;
+                    ramBox.scrollTop = ramBox.scrollHeight;
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = "";
+        }
+
+        function saveEditorAsFile(suggestedName) {
+            const rawName = (suggestedName || activeDocName || "workbench_doc.txt").trim();
+            const text = inputBox ? inputBox.value : "";
+            const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = rawName;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+            activeDocName = rawName;
+            if (ramBox) {
+                ramBox.innerText += `\n[EDITOR SAVE AS] Exported ${activeDocName}.`;
+                ramBox.scrollTop = ramBox.scrollHeight;
             }
         }
 
@@ -603,6 +967,7 @@
         async function initializeWorkbench() {
             ramBox.innerText = `[SYS_BOOT] ZORROV architecture active.\n[ENVyRAM] Pool monitored.\n[MONITOR] Scanning live configuration metrics...`;
             bindIconBadgePinToggle();
+            setStreamRunningState(false);
             if (!invoke) return;
 
             try {
@@ -644,11 +1009,177 @@
             } catch (err) { historyBox.innerText = `ERR: ${err}`; }
         }
 
+        function formatLocalDateStamp() {
+            const now = new Date();
+            const yyyy = now.getFullYear();
+            const mm = String(now.getMonth() + 1).padStart(2, "0");
+            const dd = String(now.getDate()).padStart(2, "0");
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        function buildSessionLogText() {
+            const learningText = (historyBox?.innerText || "").trim();
+            const zorrovText = (ramBox?.innerText || "").trim();
+            const composerText = (inputBox?.value || "").trim();
+            const modelOutputText = (canvasBox?.innerText || "").trim();
+
+            return [
+                "=== SESSION MATRIX / LEARNING (session_matrix.iaml) ===\n" + learningText,
+                "=== ZORROV DIAGNOSTICS (eCon) ===\n" + zorrovText,
+                "=== COMPOSER MATRIX (INPUT) ===\n" + composerText,
+                "=== MODEL OUTPUT (CANVAS VIEWER) ===\n" + modelOutputText
+            ].join("\n\n>>>>>>>>>\n\n");
+        }
+
+        async function flushSessionLogOnClose() {
+            if (!invoke) return;
+            const content = buildSessionLogText();
+            const filename = `${formatLocalDateStamp()}_IaOS-WB_Session_Data.txt`;
+            try {
+                await invoke("save_session_log", { content, filename });
+            } catch (_) {
+                // Never block window close if IPC is already tearing down
+            }
+        }
+
+        async function saveSessionLogManual() {
+            if (!invoke) return;
+            const btn = document.getElementById("btn-save-log");
+            const content = buildSessionLogText();
+            const filename = `${formatLocalDateStamp()}_IaOS-WB_Session_Data.txt`;
+            try {
+                const savedPath = await invoke("save_session_log", { content, filename });
+                if (btn) {
+                    const orig = btn.textContent;
+                    btn.textContent = "SAVED!";
+                    setTimeout(() => { btn.textContent = orig; }, 1500);
+                }
+                console.log("Session log saved:", savedPath);
+            } catch (err) {
+                console.error("Failed to save session log:", err);
+            }
+        }
+
+        // --- 1. Preserve selection even when opening dropdown menus ---
+        let capturedSelectionText = "";
+        let capturedSelectionStart = 0;
+        let capturedSelectionEnd = 0;
+        let composerZoomStage = 0; // 0 = 4-Pane, 1 = 2-Pane, 2 = 1-Pane (Compose Matrix full focus)
+
+        function captureEditorSelection() {
+            const box = typeof inputBox !== "undefined" && inputBox
+                ? inputBox
+                : document.getElementById("editor-input");
+            if (!box) return;
+            const start = typeof box.selectionStart === "number" ? box.selectionStart : 0;
+            const end = typeof box.selectionEnd === "number" ? box.selectionEnd : 0;
+            if (end > start) {
+                capturedSelectionText = box.value.slice(start, end);
+                capturedSelectionStart = start;
+                capturedSelectionEnd = end;
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const box = typeof inputBox !== "undefined" && inputBox
+                ? inputBox
+                : document.getElementById("editor-input");
+            if (box) {
+                ["select", "keyup", "mouseup", "blur"].forEach((ev) => {
+                    box.addEventListener(ev, captureEditorSelection);
+                });
+            }
+        });
+
+        function resolveTemplateSelection(box) {
+            if (box && typeof box.selectionStart === "number" && typeof box.selectionEnd === "number") {
+                if (box.selectionEnd > box.selectionStart) {
+                    return box.value.slice(box.selectionStart, box.selectionEnd);
+                }
+            }
+            return capturedSelectionText || "";
+        }
+
+        // --- 2. Amiga-style 4-Pane -> 2-Pane -> 1-Pane (Compose Matrix) cycle ---
+        function cycleComposerAmigaFocus() {
+            composerZoomStage = (composerZoomStage + 1) % 3;
+            const btn = document.getElementById("amiga-zoom-btn");
+
+            const pTopLeft = document.getElementById("pane-top-left");
+            const pBotLeft = document.getElementById("pane-bottom-left");
+            const pTopRight = document.getElementById("pane-top-right");
+            const pBotRight = document.getElementById("pane-bottom-right");
+            const colLeft = document.getElementById("left-col") || pTopLeft?.parentElement;
+            const colRight = document.getElementById("right-col") || pTopRight?.parentElement;
+            const splitters = document.querySelectorAll(".splitter, [id$='-splitter']");
+
+            [pTopLeft, pBotLeft, pTopRight, pBotRight].forEach((p) => {
+                if (!p) return;
+                p.style.display = "flex";
+                p.style.flex = "1 1 50%";
+                p.style.width = "";
+                p.style.height = "";
+            });
+            [colLeft, colRight].forEach((c) => {
+                if (!c) return;
+                c.style.display = "flex";
+                c.style.flex = "1 1 50%";
+                c.style.width = "";
+            });
+            splitters.forEach((s) => {
+                s.style.display = "flex";
+            });
+
+            if (composerZoomStage === 0) {
+                if (btn) {
+                    btn.textContent = "▣";
+                    btn.title = "4-Pane View (Click for 2-Pane)";
+                }
+            } else if (composerZoomStage === 1) {
+                if (pBotLeft) pBotLeft.style.display = "none";
+                if (pBotRight) pBotRight.style.display = "none";
+                if (pTopLeft) pTopLeft.style.flex = "1 1 100%";
+                if (pTopRight) pTopRight.style.flex = "1 1 100%";
+                if (btn) {
+                    btn.textContent = "◫";
+                    btn.title = "2-Pane View (Click for 1-Pane Full Compose)";
+                }
+            } else if (composerZoomStage === 2) {
+                splitters.forEach((s) => {
+                    s.style.display = "none";
+                });
+                if (colRight) colRight.style.display = "none";
+                if (pBotLeft) pBotLeft.style.display = "none";
+                if (pTopRight) pTopRight.style.display = "none";
+                if (pBotRight) pBotRight.style.display = "none";
+
+                if (colLeft) {
+                    colLeft.style.display = "flex";
+                    colLeft.style.flex = "1 1 100%";
+                    colLeft.style.width = "100%";
+                }
+                if (pTopLeft) {
+                    pTopLeft.style.display = "flex";
+                    pTopLeft.style.flex = "1 1 100%";
+                    pTopLeft.style.width = "100%";
+                    pTopLeft.style.height = "100%";
+                }
+                if (btn) {
+                    btn.textContent = "❐";
+                    btn.title = "1-Pane Full Compose (Click to return to 4-Pane)";
+                }
+            }
+        }
+
+        window.addEventListener("beforeunload", () => {
+            flushSessionLogOnClose();
+        });
+
         async function executeInput() {
             if (!invoke) return;
             const rawVal = inputBox.value.trim();
             if (!rawVal) return;
-            inputBox.value = ''; syncEditor();
+            inputBox.value = ''; syncEditor(); syncInputSelection();
 
             const activeModel = modelSelector.value;
             const activeArchive = archiveSelector.value;
@@ -675,6 +1206,7 @@
             historyBox.scrollTop = historyBox.scrollHeight;
 
             busStatus.textContent = "BUS_BUSY (0x1)";
+            setStreamRunningState(true);
             try {
                 const result = await invoke('pipe_stream', {
                     prompt: payloadPacket,
@@ -700,8 +1232,17 @@
                 errorBlock.innerHTML = `<div class="mb-1">[EXECUTION EXCEPTION]:</div><pre class="bg-red-950/20 p-2 rounded border border-red-900/40 whitespace-pre-wrap">${escapeHtml(String(err))}</pre>`;
                 canvasBox.appendChild(errorBlock);
                 canvasBox.scrollTop = canvasBox.scrollHeight;
+            } finally {
+                setStreamRunningState(false);
             }
         }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 's') {
+                e.preventDefault();
+                stopModelStream();
+            }
+        });
 
         inputBox.addEventListener('keydown', (e) => {
             if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); executeInput(); }
