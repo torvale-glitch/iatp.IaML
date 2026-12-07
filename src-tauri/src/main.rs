@@ -1,19 +1,28 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use chrono::Local;
 use iaml_core::epar::format_epar_document;
-use iaml_core::mcfg::{McfgEvent, McfgScanner};
+/// use iaml_core::mcfg::{McfgEvent, McfgScanner}; Removed after SpacerLine rebuild - GII 5 XII 2026
 use iatp_registry::validate_registry_iaml;
 use serde_json::json;
 use std::collections::HashMap;
 use std::fs;
+use std::future::Future;
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
-use std::future::Future;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::api::dialog::FileDialogBuilder;
-use tauri::{Manager, WindowBuilder, WindowUrl};
+use tauri::{Manager, RunEvent, WindowBuilder, WindowEvent, WindowUrl};
+
+#[derive(serde::Serialize, serde::Deserialize, Clone, Debug)]
+struct MCFGSubItem {
+    label: String,
+    shortcut: Option<String>,
+    action_type: String,
+    action_value: String,
+}
 
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug)]
 struct MCFGItem {
@@ -21,6 +30,8 @@ struct MCFGItem {
     shortcut: Option<String>,
     action_type: String,
     action_value: String,
+    #[serde(default)]
+    sub_items: Vec<MCFGSubItem>,
 }
 
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug)]
@@ -261,25 +272,33 @@ const BUNDLED_ASSETS: &[(&str, &[u8])] = &[
     ("D/.HZE", include_bytes!("../../D/.HZE")),
     ("H/.NEY", include_bytes!("../../H/.NEY")),
     ("S/.NEE", include_bytes!("../../S/.NEE")),
-    ("menus/01_IETF_Protocol_Audit.mcfg", include_bytes!("../../menus/01_IETF_Protocol_Audit.mcfg")),
-    ("menus/02_QuickStart_Assistant.mcfg", include_bytes!("../../menus/02_QuickStart_Assistant.mcfg")),
-    ("menus/03_IaML_Architect.mcfg", include_bytes!("../../menus/03_IaML_Architect.mcfg")),
-    ("menus/04_MCP_A2A_Bridge.mcfg", include_bytes!("../../menus/04_MCP_A2A_Bridge.mcfg")),
-    ("menus/05_IATP_Registry_Mint.mcfg", include_bytes!("../../menus/05_IATP_Registry_Mint.mcfg")),
-    ("menus/06_IaMLGuide_Editor.mcfg", include_bytes!("../../menus/06_IaMLGuide_Editor.mcfg")),
+    ("menus/05_Ops_Diagnostics.mcfg", include_bytes!("../../menus/05_Ops_Diagnostics.mcfg")),
+    ("menus/04_Workbench_Studio.mcfg", include_bytes!("../../menus/04_Workbench_Studio.mcfg")),
+    ("menus/03_Registry_GLAM_A2A.mcfg", include_bytes!("../../menus/03_Registry_GLAM_A2A.mcfg")),
+    ("menus/02_IETF_Protocol_Audit.mcfg", include_bytes!("../../menus/02_IETF_Protocol_Audit.mcfg")),
+    ("menus/01_IaML_Core_Architect.mcfg", include_bytes!("../../menus/01_IaML_Core_Architect.mcfg")),
     ("tools/mcp_echo.rs", include_bytes!("../../tools/mcp_echo.rs")),
     ("tools/mcp_echo.conformance.json", include_bytes!("../../tools/mcp_echo.conformance.json")),
+    ("tools/mcp_echo.exe", include_bytes!("../../tools/mcp_echo.exe")),
+    ("tools/ollama_ping.ps1", include_bytes!("../../tools/ollama_ping.ps1")),
     ("IaMLGuides/Human_Guide_to_iatp_and_IaML.guide", BASIC_GUIDE_BYTES),
     ("IaMLGuides/IaML_QuickStart.guide", BASIC_GUIDE_BYTES),
     ("IaMLGuides/IaML_Architecture_Reference.guide", COMPLEX_GUIDE_BYTES),
     ("IaMLGuides/iatp-iaml_Agents_Guardrails.guide", include_bytes!("../../IaMLGuides/iatp-iaml_Agents_Guardrails.guide")),
     ("IaMLGuides/iatp-IaML_Architecture_AI_Perspective.guide", include_bytes!("../../IaMLGuides/iatp-IaML_Architecture_AI_Perspective.guide")),
+    ("IaMLGuides/IaOS_Guide-Authoring_Manual.guide", include_bytes!("../../IaMLGuides/IaOS_Guide-Authoring_Manual.guide")),
+    ("IaMLGuides/IaML_Editing_Language.guide", include_bytes!("../../IaMLGuides/IaML_Editing_Language.guide")),
+    ("IaMLGuides/IaOS_MenuConfig Editing.guide", include_bytes!("../../IaMLGuides/IaOS_MenuConfig Editing.guide")),
+    ("IaMLGuides/IaOS_WB_MenuEditing-for-ALL.guide", include_bytes!("../../IaMLGuides/IaOS_WB_MenuEditing-for-ALL.guide")),
+    ("IaMLGuides/IaOS_MenuConfig Specification.guide", include_bytes!("../../IaMLGuides/IaOS_MenuConfig Specification.guide")),
+    ("IaMLGuides/IaOS-WB_Menu_Editing.guide", include_bytes!("../../IaMLGuides/IaOS-WB_Menu_Editing.guide")),
+
 ];
 
 /// Ensures all workspace directories and bundled starter assets exist under app_root_dir()
 fn ensure_directories_exist() {
     let root = app_root_dir();
-    for dir in ["docs", "IaMLGuides", "icons", "menus", "models", "learning", "tools"] {
+    for dir in ["docs", "IaMLGuides", "icons", "menus", "models", "learning", "tools", "Logs"] {
         let _ = fs::create_dir_all(root.join(dir));
     }
 
@@ -292,6 +311,69 @@ fn ensure_directories_exist() {
             let _ = fs::write(&dest, bytes);
         }
     }
+}
+
+#[derive(Clone, Default)]
+struct SessionLogState {
+    content: Arc<Mutex<String>>,
+    saving_on_close: Arc<AtomicBool>,
+}
+
+fn exe_logs_dir() -> PathBuf {
+    std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(|p| p.to_path_buf()))
+        .unwrap_or_else(|| PathBuf::from("."))
+        .join("Logs")
+}
+
+fn next_session_log_path(logs_dir: &Path) -> PathBuf {
+    let date_prefix = Local::now().format("%Y-%m-%d").to_string();
+    let base = format!("{}_IaOS-WB_Session_Data", date_prefix);
+
+    let first_path = logs_dir.join(format!("{}.txt", base));
+    if !first_path.exists() {
+        return first_path;
+    }
+
+    let mut idx = 2usize;
+    loop {
+        let candidate = logs_dir.join(format!("{}_{}.txt", base, idx));
+        if !candidate.exists() {
+            return candidate;
+        }
+        idx += 1;
+    }
+}
+
+#[tauri::command]
+fn sync_session_log(state: tauri::State<'_, SessionLogState>, content: String) -> Result<(), String> {
+    let mut guard = state.content.lock().map_err(|e| e.to_string())?;
+    *guard = content;
+    Ok(())
+}
+
+fn flush_session_log_on_close(app_handle: &tauri::AppHandle) {
+    let state = app_handle.state::<SessionLogState>();
+
+    if state.saving_on_close.swap(true, Ordering::SeqCst) {
+        return;
+    }
+
+    let content = state
+        .content
+        .lock()
+        .map(|g| g.clone())
+        .unwrap_or_default();
+
+    if content.trim().is_empty() {
+        return;
+    }
+
+    let logs_dir = exe_logs_dir();
+    let _ = fs::create_dir_all(&logs_dir);
+    let target_path = next_session_log_path(&logs_dir);
+    let _ = fs::write(target_path, content);
 }
 
 fn resolve_learning_path(filename: &str) -> Result<PathBuf, String> {
@@ -1405,55 +1487,140 @@ async fn list_mcfg_files() -> Result<Vec<String>, String> {
     .map_err(|e| format!("Task join error: {}", e))?
 }
 
-/// Parses a hot-swappable .mcfg profile using iaml_core::mcfg::McfgScanner
+fn unquote_mcfg_arg(raw: &str) -> String {
+    let t = raw.trim();
+    if t.len() >= 2
+        && ((t.starts_with('"') && t.ends_with('"')) || (t.starts_with('\'') && t.ends_with('\'')))
+    {
+        t[1..t.len() - 1].trim().to_string()
+    } else {
+        t.to_string()
+    }
+}
+
+fn normalize_mcfg_value(raw: &str) -> String {
+    raw.replace("\\n", "\n").replace("\\t", "\t")
+}
+
+/// Parses a hot-swappable .mcfg profile using iaml_core::mcfg::McfgScanner and attaches :SubItem. entries
 #[tauri::command]
 async fn load_menu_config(filename: String) -> Result<Vec<MCFGMenu>, String> {
     if filename.contains("..") || filename.contains('/') || filename.contains('\\') {
         return Err("Dodo Guard: Invalid .mcfg filename.".to_string());
     }
 
-    tauri::async_runtime::spawn_blocking(move || {
-        ensure_directories_exist();
-        let target_path = app_root_dir().join("menus").join(filename);
-        let mut menu_registry: Vec<MCFGMenu> = Vec::new();
+    let target_path = app_root_dir().join("menus").join(filename);
+    let mut menu_registry: Vec<MCFGMenu> = Vec::new();
 
-        if let Ok(content) = fs::read_to_string(target_path) {
-            let mut current_menu: Option<MCFGMenu> = None;
-            for event in McfgScanner::new(&content) {
-                match event {
-                    McfgEvent::ProfileIdentity(_) => {}
-                    McfgEvent::Menu(name) => {
-                        if let Some(menu) = current_menu.take() {
-                            menu_registry.push(menu);
-                        }
-                        current_menu = Some(MCFGMenu {
-                            name: name.to_string(),
-                            items: Vec::new(),
+    if let Ok(content) = fs::read_to_string(target_path) {
+        let mut menu_map: HashMap<String, usize> = HashMap::new();
+        let mut active_menu_idx: Option<usize> = None;
+        let mut active_item_idx: Option<usize> = None;
+        let mut in_subitem = false;
+
+        for raw_line in content.lines() {
+            let line = raw_line.trim();
+            if line.is_empty() || line.starts_with('#') || line.starts_with(":IaML.") || line.starts_with(":Profile.") {
+                continue;
+            }
+
+            if let Some(rest) = line.strip_prefix(":Menu.") {
+                let m_name = unquote_mcfg_arg(rest).trim().trim_matches('"').to_string();
+                let idx = if let Some(&existing) = menu_map.get(&m_name) {
+                    existing
+                } else {
+                    let new_idx = menu_registry.len();
+                    menu_registry.push(MCFGMenu { name: m_name.clone(), items: Vec::new() });
+                    menu_map.insert(m_name, new_idx);
+                    new_idx
+                };
+                active_menu_idx = Some(idx);
+                active_item_idx = None;
+                in_subitem = false;
+            } else if let Some(rest) = line.strip_prefix(":Item.") {
+                if let Some(m_idx) = active_menu_idx {
+                    let label = unquote_mcfg_arg(rest).trim().trim_matches('"').to_string();
+                    menu_registry[m_idx].items.push(MCFGItem {
+                        label,
+                        shortcut: None,
+                        action_type: String::new(),
+                        action_value: String::new(),
+                        sub_items: Vec::new(),
+                    });
+                    active_item_idx = Some(menu_registry[m_idx].items.len() - 1);
+                }
+                in_subitem = false;
+
+} else if line.starts_with(":SpacerLine.") {
+    if in_subitem {
+        if let (Some(m_idx), Some(i_idx)) = (active_menu_idx, active_item_idx) {
+            menu_registry[m_idx].items[i_idx].sub_items.push(MCFGSubItem {
+                label: "---".to_string(),
+                shortcut: None,
+                action_type: "Spacer".to_string(),
+                action_value: "spacer".to_string(),
+            });
+        }
+    } else if let Some(m_idx) = active_menu_idx {
+        menu_registry[m_idx].items.push(MCFGItem {
+            label: "---".to_string(),
+            shortcut: None,
+            action_type: "Spacer".to_string(),
+            action_value: "spacer".to_string(),
+            sub_items: Vec::new(),
+        });
+        active_item_idx = Some(menu_registry[m_idx].items.len() - 1);
+    }
+
+    in_subitem = false;
+            } else if let Some(rest) = line.strip_prefix(":SubItem.") {
+                if let (Some(m_idx), Some(i_idx)) = (active_menu_idx, active_item_idx) {
+                    let label = unquote_mcfg_arg(rest).trim().trim_matches('"').to_string();
+                    if !label.is_empty() {
+                        menu_registry[m_idx].items[i_idx].sub_items.push(MCFGSubItem {
+                            label,
+                            shortcut: None,
+                            action_type: String::new(),
+                            action_value: String::new(),
                         });
+                        in_subitem = true;
                     }
-                    McfgEvent::Item(item) => {
-                        if let Some(ref mut menu) = current_menu {
-                            menu.items.push(MCFGItem {
-                                label: item.label.to_string(),
-                                shortcut: item.shortcut.map(|s| s.to_string()),
-                                action_type: item.action_type.to_string(),
-                                action_value: item
-                                    .action_value
-                                    .replace("\\n", "\n")
-                                    .replace("\\t", "\t"),
-                            });
+                }
+            } else if let Some(rest) = line.strip_prefix(":Shortcut.") {
+                if let (Some(m_idx), Some(i_idx)) = (active_menu_idx, active_item_idx) {
+                    let sc = unquote_mcfg_arg(rest).trim().trim_matches('"').to_string();
+                    if in_subitem {
+                        if let Some(sub) = menu_registry[m_idx].items[i_idx].sub_items.last_mut() {
+                            sub.shortcut = Some(sc);
                         }
+                    } else {
+                        menu_registry[m_idx].items[i_idx].shortcut = Some(sc);
+                    }
+                }
+            } else if let Some(rest) = line.strip_prefix(":Action. ->") {
+                if let (Some(m_idx), Some(i_idx)) = (active_menu_idx, active_item_idx) {
+                    let trimmed_act = rest.trim();
+                    let (act_type, act_val) = if let Some((t, v)) = trimmed_act.split_once(' ') {
+                        (t.trim().to_string(), normalize_mcfg_value(&unquote_mcfg_arg(v)))
+                    } else {
+                        (trimmed_act.to_string(), String::new())
+                    };
+                    if in_subitem {
+                        if let Some(sub) = menu_registry[m_idx].items[i_idx].sub_items.last_mut() {
+                            sub.action_type = act_type;
+                            sub.action_value = act_val;
+                        }
+                    } else {
+                        let item = &mut menu_registry[m_idx].items[i_idx];
+                        item.action_type = act_type;
+                        item.action_value = act_val;
                     }
                 }
             }
-            if let Some(menu) = current_menu {
-                menu_registry.push(menu);
-            }
         }
-        Ok(menu_registry)
-    })
-    .await
-    .map_err(|e| format!("Task join error: {}", e))?
+    }
+
+    Ok(menu_registry)
 }
 
 fn collect_gguf_models_from_dir(dir: &Path, out: &mut Vec<String>) {
@@ -1698,7 +1865,7 @@ async fn poll_cancellable<F, T, E>(
     killed_msg: &'static str,
 ) -> Result<T, String>
 where
-    F: std::future::Future<Output = Result<T, E>> + Send + 'static,
+    F: Future<Output = Result<T, E>> + Send + 'static,
     T: Send + 'static,
     E: Send + 'static,
 {
@@ -2222,11 +2389,427 @@ fn save_session_log(content: String, filename: Option<String>) -> Result<String,
     Ok(candidate.to_string_lossy().to_string())
 }
 
+#[derive(serde::Serialize)]
+struct EditorFilePayload {
+    path: String,
+    name: String,
+    content: String,
+}
+
+#[tauri::command]
+async fn open_any_editor_file(
+    initial_path: Option<String>,
+) -> Result<Option<EditorFilePayload>, String> {
+    let mut dialog = tauri::api::dialog::FileDialogBuilder::new();
+    let root = app_root_dir();
+
+    if let Some(ref p) = initial_path {
+        let trimmed = p.trim();
+        if !trimmed.is_empty() {
+            let candidate = PathBuf::from(trimmed);
+            let resolved = if candidate.is_absolute() {
+                candidate
+            } else {
+                root.join(trimmed.trim_start_matches("./").trim_start_matches(".\\"))
+            };
+
+            if resolved.is_dir() && resolved.exists() {
+                dialog = dialog.set_directory(&resolved);
+            } else if let Some(parent) = resolved.parent() {
+                if parent.exists() {
+                    dialog = dialog.set_directory(parent);
+                } else if root.exists() {
+                    dialog = dialog.set_directory(&root);
+                }
+            }
+        } else if root.exists() {
+            dialog = dialog.set_directory(&root);
+        }
+    } else if root.exists() {
+        dialog = dialog.set_directory(&root);
+    }
+
+    let picked: Option<std::path::PathBuf> = tauri::async_runtime::spawn_blocking(move || {
+        let (tx, rx) = std::sync::mpsc::channel();
+        dialog.pick_file(move |file_path| {
+            let _ = tx.send(file_path);
+        });
+        rx.recv().unwrap_or(None)
+    })
+    .await
+    .map_err(|e| format!("Dialog task failed: {e}"))?;
+
+    let Some(t_path) = picked else {
+        return Ok(None);
+    };
+
+    let std_path: std::path::PathBuf = t_path.into();
+    let path_str = std_path.to_string_lossy().to_string();
+    let file_name = std_path
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .unwrap_or_else(|| "untitled.txt".to_string());
+
+    let content = tauri::async_runtime::spawn_blocking(move || {
+        std::fs::read_to_string(&std_path)
+    })
+    .await
+    .map_err(|e| format!("Read task failed: {e}"))?
+    .map_err(|e| format!("Failed to read file '{path_str}': {e}"))?;
+
+    Ok(Some(EditorFilePayload {
+        path: path_str,
+        name: file_name,
+        content,
+    }))
+}
+
+
+
+#[tauri::command]
+async fn save_any_editor_file(
+    path: Option<String>,
+    suggested_name: Option<String>,
+    content: String,
+    force_dialog: Option<bool>,
+) -> Result<Option<EditorFilePayload>, String> {
+    let force_picker = force_dialog.unwrap_or(false);
+    let existing_path = path.and_then(|p| {
+        let trimmed = p.trim().to_string();
+        if trimmed.is_empty() { None } else { Some(trimmed) }
+    });
+
+    let target_std_path: Option<std::path::PathBuf> = if !force_picker && existing_path.is_some() {
+        Some(std::path::PathBuf::from(existing_path.unwrap()))
+    } else {
+        let mut dialog = tauri::api::dialog::FileDialogBuilder::new();
+        let root = app_root_dir();
+        if root.exists() {
+            dialog = dialog.set_directory(&root);
+        }
+
+        if let Some(ref sug) = suggested_name {
+            let clean_sug = sug.trim();
+            if !clean_sug.is_empty() {
+                let sug_path = PathBuf::from(clean_sug);
+                if let Some(parent) = sug_path.parent() {
+                    if !parent.as_os_str().is_empty() {
+                        let dir_path = if parent.is_absolute() {
+                            parent.to_path_buf()
+                        } else {
+                            root.join(parent)
+                        };
+                        if dir_path.exists() {
+                            dialog = dialog.set_directory(&dir_path);
+                        }
+                    }
+                }
+                if let Some(fname) = sug_path.file_name().and_then(|n| n.to_str()) {
+                    if !fname.trim().is_empty() {
+                        dialog = dialog.set_file_name(fname.trim());
+                    }
+                }
+            }
+        }
+
+        let picked: Option<std::path::PathBuf> = tauri::async_runtime::spawn_blocking(move || {
+            let (tx, rx) = std::sync::mpsc::channel();
+            dialog.save_file(move |file_path| {
+                let _ = tx.send(file_path);
+            });
+            rx.recv().unwrap_or(None)
+        })
+        .await
+        .map_err(|e| format!("Save dialog task failed: {e}"))?;
+
+        picked.map(|p| p.into())
+    };
+
+    let Some(dest_path) = target_std_path else {
+        return Ok(None);
+    };
+
+    let path_str = dest_path.to_string_lossy().to_string();
+    let file_name = dest_path
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .unwrap_or_else(|| suggested_name.unwrap_or_else(|| "workbench_doc.txt".to_string()));
+
+    let data_to_write = content;
+    let write_dest = dest_path.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        std::fs::write(&write_dest, data_to_write.as_bytes())
+    })
+    .await
+    .map_err(|e| format!("Write task failed: {e}"))?
+    .map_err(|e| format!("Failed to write file '{path_str}': {e}"))?;
+
+    Ok(Some(EditorFilePayload {
+        path: path_str,
+        name: file_name,
+        content: String::new(),
+    }))
+}
+
+use serde::{Deserialize, Serialize};
+use std::process::Command;
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+struct WorkbenchSettings {
+    active_model: Option<String>,
+    ollama_host: Option<String>,
+    extra_hosts: Option<Vec<String>>,
+}
+
+fn workbench_settings_path() -> PathBuf {
+    if let Ok(app_data) = std::env::var("APPDATA") {
+        PathBuf::from(app_data)
+            .join("IaOS_Workbench")
+            .join("workbench_settings.json")
+    } else {
+        PathBuf::from("workbench_settings.json")
+    }
+}
+
+#[tauri::command]
+fn load_workbench_settings() -> Result<WorkbenchSettings, String> {
+    let path = workbench_settings_path();
+    if !path.exists() {
+        return Ok(WorkbenchSettings {
+            active_model: None,
+            ollama_host: Some("http://127.0.0.1:11434".to_string()),
+            extra_hosts: Some(vec![]),
+        });
+    }
+    let raw = fs::read_to_string(&path).map_err(|e| format!("Failed to read settings: {e}"))?;
+    serde_json::from_str(&raw).map_err(|e| format!("Failed to parse settings: {e}"))
+}
+
+#[tauri::command]
+fn save_workbench_settings(settings: WorkbenchSettings) -> Result<(), String> {
+    let path = workbench_settings_path();
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|e| format!("Failed to create settings dir: {e}"))?;
+    }
+    let json = serde_json::to_string_pretty(&settings)
+        .map_err(|e| format!("Failed to serialize settings: {e}"))?;
+    fs::write(&path, json).map_err(|e| format!("Failed to write settings: {e}"))
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+struct ModelDiscoveryReport {
+    models: Vec<String>,
+    active_endpoint: Option<String>,
+    checked_endpoints: Vec<String>,
+    existing_paths: Vec<String>,
+    iaml_models: Vec<String>,
+    note: Option<String>,
+}
+
+#[tauri::command]
+async fn discover_ollama_models(
+    preferred_host: Option<String>,
+    extra_hosts: Option<Vec<String>>,
+) -> Result<ModelDiscoveryReport, String> {
+    let mut hosts: Vec<String> = Vec::new();
+    if let Some(h) = preferred_host {
+        let trimmed = h.trim().trim_end_matches('/').to_string();
+        if !trimmed.is_empty() {
+            hosts.push(trimmed);
+        }
+    }
+    if let Some(extras) = extra_hosts {
+        for raw in extras {
+            for part in raw.split(&[',', ';'][..]) {
+                let trimmed = part.trim().trim_end_matches('/').to_string();
+                if !trimmed.is_empty() && !hosts.contains(&trimmed) {
+                    hosts.push(trimmed);
+                }
+            }
+        }
+    }
+    if hosts.is_empty() {
+        hosts.push("http://127.0.0.1:11434".to_string());
+    }
+
+    let mut models: Vec<String> = Vec::new();
+    let mut iaml_models: Vec<String> = Vec::new();
+    let mut existing_paths: Vec<String> = Vec::new();
+    let mut checked_endpoints: Vec<String> = Vec::new();
+    let mut errors: Vec<String> = Vec::new();
+    let mut active_endpoint: Option<String> = None;
+
+    let mut candidate_dirs: Vec<PathBuf> = vec![
+        PathBuf::from("models"),
+        PathBuf::from("../models"),
+    ];
+    if let Ok(cwd) = std::env::current_dir() {
+        for p in [cwd.join("models"), cwd.join("../models"), cwd.join("../../models")] {
+            if !candidate_dirs.contains(&p) {
+                candidate_dirs.push(p);
+            }
+        }
+    }
+
+    for dir in candidate_dirs {
+        let display = dir.display().to_string();
+        if !checked_endpoints.contains(&display) {
+            checked_endpoints.push(display.clone());
+        }
+        if dir.is_dir() {
+            if !existing_paths.contains(&display) {
+                existing_paths.push(display);
+            }
+            if let Ok(entries) = fs::read_dir(&dir) {
+                for entry in entries.flatten() {
+                    let path = entry.path();
+                    if path.extension().and_then(|s| s.to_str()) == Some("iaml") {
+                        if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
+                            let clean = stem.trim().to_string();
+                            if !clean.is_empty() {
+                                if !iaml_models.contains(&clean) {
+                                    iaml_models.push(clean.clone());
+                                }
+                                if !models.contains(&clean) {
+                                    models.push(clean);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(4))
+        .build()
+        .map_err(|e| format!("HTTP client error: {e}"))?;
+
+    for host in hosts {
+        let url = format!("{host}/api/tags");
+        checked_endpoints.push(url.clone());
+        match client.get(&url).send().await {
+            Ok(resp) if resp.status().is_success() => {
+                if active_endpoint.is_none() {
+                    active_endpoint = Some(host.clone());
+                }
+                match resp.json::<serde_json::Value>().await {
+                    Ok(val) => {
+                        if let Some(arr) = val.get("models").and_then(|m| m.as_array()) {
+                            for item in arr {
+                                let name = item
+                                    .get("name")
+                                    .and_then(|n| n.as_str())
+                                    .or_else(|| item.get("model").and_then(|m| m.as_str()));
+                                if let Some(n) = name {
+                                    let clean = n.trim().to_string();
+                                    if !clean.is_empty() && !models.contains(&clean) {
+                                        models.push(clean);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Err(e) => errors.push(format!("{url} JSON parse error: {e}")),
+                }
+            }
+            Ok(resp) => errors.push(format!("{url} -> HTTP {}", resp.status())),
+            Err(e) => errors.push(format!("{url} -> {e}")),
+        }
+    }
+
+    let note = if models.is_empty() {
+        Some(if errors.is_empty() {
+            "No live models returned.".to_string()
+        } else {
+            format!("No live models returned. ({})", errors.join(" | "))
+        })
+    } else {
+        None
+    };
+
+    Ok(ModelDiscoveryReport {
+        models,
+        active_endpoint,
+        checked_endpoints,
+        existing_paths,
+        iaml_models,
+        note,
+    })
+}
+
+#[tauri::command]
+fn run_ollama_ping_script(
+    model: String,
+    prompt: Option<String>,
+    keep_alive: Option<String>,
+    ollama_url: Option<String>,
+) -> Result<String, String> {
+    let clean_model = model.trim();
+    if clean_model.is_empty() {
+        return Err("No model specified for ping.".to_string());
+    }
+
+    let prompt_text = prompt.unwrap_or_else(|| "OK".to_string());
+    let keep_alive_val = keep_alive.unwrap_or_else(|| "30m".to_string());
+    let host_val = ollama_url.unwrap_or_else(|| "http://127.0.0.1:11434".to_string());
+
+    let script_path = PathBuf::from("tools").join("ollama_ping.ps1");
+    let mut cmd = Command::new("powershell");
+    cmd.args([
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        script_path.to_str().unwrap_or(r".\tools\ollama_ping.ps1"),
+        "-Model",
+        clean_model,
+        "-Prompt",
+        &prompt_text,
+        "-KeepAlive",
+        &keep_alive_val,
+        "-OllamaUrl",
+        &host_val,
+    ]);
+
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x08000000);
+    }
+
+    let output = cmd
+        .output()
+        .map_err(|e| format!("Failed to launch ollama_ping.ps1: {e}"))?;
+
+    let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
+    let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+
+    if output.status.success() {
+        Ok(if stdout.is_empty() {
+            "OK".to_string()
+        } else {
+            stdout
+        })
+    } else {
+        Err(if stderr.is_empty() {
+            stdout
+        } else {
+            stderr
+        })
+    }
+}
+
 fn main() {
     ensure_directories_exist();
-    tauri::Builder::default()
+
+    let app = tauri::Builder::default()
         .manage(StreamCancelState::default())
         .manage(std::sync::Mutex::new(None::<GuideViewerPayload>))
+        .manage(SessionLogState::default())
         .invoke_handler(tauri::generate_handler![
             run_epar,
             list_mcfg_files,
@@ -2239,22 +2822,47 @@ fn main() {
             scan_cargo,
             scan_learning_files,
             load_archive_content,
-            pipe_stream,
-            stop_model_stream,
-            get_system_icon,
-            get_viewer_icon,
+            open_any_editor_file,
+            save_any_editor_file,
+            pick_and_open_guide,
+            save_guide_to_file,
+            read_mcfg_raw,
+            save_mcfg_file,
             list_iaml_guides,
             open_iaml_guide,
             get_iaml_guide_state,
             navigate_iaml_guide,
             back_iaml_guide,
+            pipe_stream,
+            stop_model_stream,
+            get_system_icon,
+            get_viewer_icon,
             return_to_workbench,
-            pick_and_open_guide,
-            save_guide_to_file,
-            read_mcfg_raw,
-            save_mcfg_file,
             save_session_log,
+            sync_session_log,
+            load_workbench_settings, 
+            save_workbench_settings, 
+            discover_ollama_models, 
+            run_ollama_ping_script,
         ])
-        .run(tauri::generate_context!())
+        .build(tauri::generate_context!())
         .expect("error while running tauri application");
+
+    app.run(|app_handle, event| {
+        if let RunEvent::WindowEvent {
+            label,
+            event: WindowEvent::CloseRequested { api, .. },
+            ..
+        } = event
+        {
+            if label == "main" {
+                api.prevent_close();
+                flush_session_log_on_close(app_handle);
+
+                if let Some(win) = app_handle.get_window(&label) {
+                    let _ = win.close();
+                }
+            }
+        }
+    });
 }

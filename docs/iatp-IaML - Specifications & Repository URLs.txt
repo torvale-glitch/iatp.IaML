@@ -1,0 +1,87 @@
+2026-11-21 - Submitted two new drafts to the Internet Engineering Task Force (IETF)
+[No PATENTs but now date-stamped under my own copyright - after researching PATENTs that would have cost over $100k for USA but according to Gemini Hydrogen (new) this will be just as good - AB 21 XI 2026]
+
+IATP (iatp://) Intelligent Architecture Transport Protocol
+A new version of Internet-Draft draft-barker-iatp-transport-00.txt has been
+successfully submitted by Andrew Barker and posted to the
+IETF repository.
+
+Name:     draft-barker-iatp-transport
+Revision: 00
+Title:    Intelligent Architecture Transfer Protocol (IATP/1.0)
+Date:     2026-11-21
+Group:    Individual Submission
+Pages:    8
+URL:      https://www.ietf.org/archive/id/draft-barker-iatp-transport-00.txt
+Status:   https://datatracker.ietf.org/doc/draft-barker-iatp-transport/
+HTMLized: https://datatracker.ietf.org/doc/html/draft-barker-iatp-transport
+
+&
+
+A new version of Internet-Draft draft-barker-iaml-syntax-00.txt has been
+successfully submitted by Andrew Barker and posted to the
+IETF repository.
+
+Name:     draft-barker-iaml-syntax
+Revision: 00
+Title:    Intelligent Agent Markup Language (IaML/2.1) Syntax
+Date:     2026-11-21
+Group:    Individual Submission
+Pages:    10
+URL:      https://www.ietf.org/archive/id/draft-barker-iaml-syntax-00.txt
+Status:   https://datatracker.ietf.org/doc/draft-barker-iaml-syntax/
+HTMLized: https://datatracker.ietf.org/doc/html/draft-barker-iaml-syntax
+
+Both expire 27th May 2027 (but any new draft later will give a further six months)
+
+>>>>>>>>>>>>>>>>>>>>>>>
+
+[New version drafts 01 for transport & syntax were uploaded by AB on 30 XI 2026
+
+URL:      https://www.ietf.org/archive/id/draft-barker-iatp-transport-01.txt
+Status:   https://datatracker.ietf.org/doc/draft-barker-iatp-transport/
+HTMLized: https://datatracker.ietf.org/doc/html/draft-barker-iatp-transport
+
+&
+
+URL:      https://www.ietf.org/archive/id/draft-barker-iaml-syntax-01.txt
+Status:   https://datatracker.ietf.org/doc/draft-barker-iaml-syntax/
+HTMLized: https://datatracker.ietf.org/doc/html/draft-barker-iaml-syntax
+
+>>>>>>>>>>>>>>>>
+
+iatp://IaML - The Intelligent Architecture Transport Protocol & the Intelligent Agent Markup Language
+A paradigm shift from http/https/json code bloat to the high speed electric rail (mag lev) of iatp://IaML
+
+[OTHER References - Repo Now on GitHub - Since last night - AB 30 XI 2026]
+
+[iatp://IaML on github]
+https://github.com/torvale-glitch/iatp.IaML/ 
+
+[iatp://IaML IaOS.Workbench.exe (release) on github for M$ Win or compile your own for Linux or Mac or ?]
+https://github.com/torvale-glitch/iatp.IaML/releases
+
+[Build for Mac & Linux]
+
+Clone and enter the repository:
+[Bash]
+
+git clone https://github.com/torvale-glitch/iatp.IaML.git
+cd iatp.IaML
+
+Build IaOS Workbench (src-tauri) on Linux or macOS:
+Bash
+
+cd src-tauri
+cargo build --release
+[The newly compiled binary should be in the "Target/Release/" folder - Copy it to a new clean empty folder eg "iatp-iaml" execute and it should create several folders and files on execution and be ready to use.]
+ 
+(If you use Tauri CLI / Node frontend scripts in the workspace, include the matching npm/cargo tauri build command right alongside it once verified in your repo.)
+
+>>>>>>>>>>>>>>>>>
+
+[YouTube Video]
+https://www.youtube.com/watch?v=6xRhGe2vVDo
+
+>>>>>>>>>>>>>>>>>>>
+

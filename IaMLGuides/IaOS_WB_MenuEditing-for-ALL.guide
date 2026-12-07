@@ -1,0 +1,18 @@
+:Guide.Name. Value="IOS.WB Menu Editing"
+:Guide.Title. Value="All Menus are Fully User Configurable"
+:Guide.Root. Node="MAIN"
+
+:Guide.Node. Id="MAIN" Title="Welcome to Menu Editing" Prev="MAIN" Next="SYNTAX" Toc="MAIN"
+
+All menus are fully user configurable - Go to the /menus/ folder and read documentation. Create your own Menus. (Inspired from menuconfigs I wrote in the 1990s for Andrew Guthrie's EdHT, a HyperText editor for the Amiga, which he coded in Blitz Basic on an A1200/060 - The menuconfigs were much like these that I worked on c1994-1998 with HTML4.0 compliant menus created from the W3C specifications, showing code one colour and text a different colour. You can hot-swap to ANY Menuconfig via the Dropdown.
+ 
+ Edit.mcfg > Save > Swap Menu back to Edit(.mcfg) menu and your edited changes will be available. 
+ 
+(Have another read and try it out - Just load one of the MsnuConfig.cfg files to see how it is done, then write your own. :^)
+ 
+:Guide.Link. Label='See Architecture Reference' Target='MAIN' Guide='IaML_Architecture_Reference.guide'"Return to MAIN" Target="MAIN"
+:Guide.Link. Label='IaOS MenuConfig Editing' Target='MAIN' Guide='IaOS_MenuConfig Editing.guide'"IaOS Menu Editing" Target="MAIN"
+:Guide.Link. Label='IaOS MenuConfig Specs.' Target='MAIN' Guide='IaOS_MenuConfig Specification.guide'"IaOS Menu Specs." Target="MAIN"
+:Guide.Link. Label='IaOS Menu Editing' Target='MAIN' Guide='IaOS-WB_Menu_Editing.guide'"IaOS Menu Editing" Target="MAIN"
+
+:eGuide.Node.

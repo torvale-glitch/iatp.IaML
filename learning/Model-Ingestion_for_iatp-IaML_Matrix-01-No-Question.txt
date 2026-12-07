@@ -1,0 +1,2061 @@
+
+:Payload.
+
+[START of "draft-barker-iatp-transport-01.txt"]
+
+Network Working Group                                         A. Barker
+Internet-Draft                                         Kununurra Museum
+Intended status: Experimental                          30 November 2026
+Expires: 3 June 2027
+
+
+       Intelligent Architecture Transfer Protocol (IATP/1.0)
+                     draft-barker-iatp-transport-01
+
+
+Abstract
+
+   The Intelligent Architecture Transfer Protocol (IATP) is a
+   lightweight, stateful, zero-copy transport protocol designed for
+   deterministic communication between Intelligent Agents (IA), local
+   inference runtimes, hardware edge controllers, and federated
+   knowledge nodes.  Operating natively over TCP port 7027 (cleartext
+   local/intranet) and TLS port 443 (federated), IATP pairs a three-
+   phase T-Pipe multiplexer with Length-Prefix Chunk Framing and the
+   Intelligent Agent Markup Language (IaML) to achieve O(n) single-pass
+   stream routing without head-of-line blocking, recursive tree
+   allocation, or patent-based encumbrances.  This revision (01)
+   retains the complete wire protocol, T-Pipe framing, Dodo Guard loop
+   containment, security rules, and IANA registrations from Revision 00
+   while integrating canonical registry sectors, the Non-Agent Exclusion
+   Protocol, dominant GLAM sub-labels (.Gallery, .Library, .Archive,
+   .Museum), multi-source model discovery, and non-blocking execution
+   and node conformance verification.
+
+
+Status of This Memo
+
+   This Internet-Draft is submitted in full conformance with the
+   provisions of BCP 78 and BCP 79.
+
+ Internet-Drafts are working documents of the Internet Engineering
+ Task Force (IETF).  Note that other groups may also distribute working
+   documents as Internet-Drafts.  The list of current Internet-
+   Drafts is at https://datatracker.ietf.org/drafts/current/.
+
+   Internet-Drafts are draft documents valid for a maximum of six months
+   and may be updated, replaced, or obsoleted by other documents at any
+   time.  It is inappropriate to use Internet-Drafts as reference
+   material or to cite them other than as "work in progress."
+
+   This Internet-Draft will expire on 3 June 2027.
+
+
+Copyright Notice
+
+   Copyright (c) 2026 IETF Trust and the persons identified as the
+   document authors.  All rights reserved.
+
+   This document is subject to BCP 78 and the IETF Trust's Legal
+   Provisions Relating to IETF Documents
+   (https://trustee.ietf.org/license-info) in effect on the date of
+   publication of this document.  Please review these documents
+   carefully, as they describe your rights and restrictions with respect
+   to this document.
+
+   Code Components extracted from this document must include Revised BSD
+   License text as described in Section 4.e of the Trust Legal
+   Provisions and are provided without warranty as described in the
+   Revised BSD License.
+
+
+Table of Contents
+
+   1.  Introduction  . . . . . . . . . . . . . . . . . . . . . . . .   2
+       1.1.  Terminology and Requirements Language . . . . . . . . .   2
+       1.2.  Summary of Changes in Revision 01 . . . . . . . . . . .   3
+   2.  URI Scheme and Addressing ("iatp://") . . . . . . . . . . . .   3
+       2.1.  URI Syntax (ABNF) . . . . . . . . . . . . . . . . . . .   3
+       2.2.  Transport Execution Modes . . . . . . . . . . . . . . .   4
+       2.3.  Local vs. Federated Namespace Zones . . . . . . . . . .   4
+   3.  Canonical Registry Sectors, Paths, and GLAM Sub-Labels  . . .   4
+       3.1.  Six Canonical Sectors . . . . . . . . . . . . . . . . .   4
+       3.2.  Non-Agent Exclusion Protocol  . . . . . . . . . . . . .   5
+       3.3.  Initial Lifecycle State ("Testing") . . . . . . . . . .   5
+       3.4.  Canonical Registry Paths and URIs . . . . . . . . . . .   5
+       3.5.  Dominant GLAM Sub-Labels  . . . . . . . . . . . . . . .   6
+   4.  Connection Lifecycle and Handshake  . . . . . . . . . . . . .   6
+       4.1.  Port Allocation and TLS Upgrade . . . . . . . . . . . .   6
+       4.2.  Capability and Security Posture Negotiation . . . . . .   7
+   5.  Three-Phase T-Pipe Multiplexing and Wire Framing  . . . . . .   7
+       5.1.  Phase 1: Target Lane Addressing and Multi-Pipe Routing    7
+       5.2.  Phase 2: Length-Prefix Chunk Framing (Zero-Copy)  . . .   8
+       5.3.  Phase 3: Egress Closure and State Reset . . . . . . . .   8
+       5.4.  Legacy Unframed Stream Fallback (Colon-Stuffing)  . . .   9
+   6.  Deterministic Flow Control and Loop Containment . . . . . . .   9
+       6.1.  The Dodo Guard (Recursive Cycle Interception) . . . . .   9
+       6.2.  Zero-Cycle Drop Enforcement . . . . . . . . . . . . . .   9
+   7.  Model Discovery, Runtime Isolation, and Node Verification . .  10
+       7.1.  Sidecars, Ollama Tags, and OLLAMA_MODELS  . . . . . . .  10
+       7.2.  Corporate and Data-Center /v1/models Endpoints  . . . .  10
+       7.3.  Identifier Sanitization and Identity Preservation . . .  10
+       7.4.  Non-Blocking Runtime Execution  . . . . . . . . . . . .  11
+       7.5.  Registry Minting and Gatekeeper Verification  . . . . .  11
+   8.  Protocol Bridging (ZorroV / MCP)  . . . . . . . . . . . . . .  11
+   9.  Security Considerations . . . . . . . . . . . . . . . . . . .  11
+       9.1.  Transport Encryption and Node Authentication  . . . . .  11
+       9.2.  Buffer Alignment and Integer Overflow Protection  . . .  12
+       9.3.  Containment of Untrusted Payloads . . . . . . . . . . .  12
+       9.4.  Discovery Scope and Registry Gatekeeping  . . . . . . .  12
+   10. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  12
+       10.1. Registration of the "iatp" URI Scheme . . . . . . . . .  12
+       10.2. Registration of TCP Port 7027 . . . . . . . . . . . . .  13
+   11. References  . . . . . . . . . . . . . . . . . . . . . . . . .  13
+       11.1. Normative References  . . . . . . . . . . . . . . . . .  13
+       11.2. Informative References  . . . . . . . . . . . . . . . .  14
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  14
+
+
+1.  Introduction
+
+   Autonomous multi-agent systems and edge inference runtimes require a
+   transport layer optimized for low-latency, deterministic memory
+   routing.  Conventional web protocols such as HTTP/1.1, HTTP/2, and
+   JSON-RPC over WebSockets introduce substantial framing overhead,
+   redundant header serialization, and recursive payload parsing before
+   data can be dispatched to inference engines or hardware actuators.
+
+   The Intelligent Architecture Transfer Protocol (IATP) provides a
+   minimalist, stateful wire transport designed specifically to carry
+   Intelligent Agent Markup Language (IaML) streams [IAML-SYNTAX] and
+   raw binary tensor or telemetry bursts under governance principles
+   aligned with [IATP-CHARTER-001].  By decoupling stream routing
+   headers from opaque binary chunks via Length-Prefix Chunk Framing,
+   IATP allows an Edge Parser (ePar) to map network octets directly into
+   shared-memory or DMA target buffers in O(n) linear time.
+
+
+1.1.  Terminology and Requirements Language
+
+   The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+   "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and
+   "OPTIONAL" in this document are to be interpreted as described in
+   BCP 14 [RFC2119] [RFC8174] when, and only when, they appear in all
+   capitals, as shown here.
+
+   T-Pipe Multiplexer:  A stateful wire framing mechanism that
+      partitions a single transport connection into N isolated logical
+      lanes using three sequential phases (Address, Burst, Closure).
+
+   Burst Frame:  A length-prefixed payload chunk within Phase 2 that
+      carries opaque octets without per-byte delimiter scanning.
+
+   Dodo Guard:  A deterministic transport watchdog that terminates
+      connections exhibiting unbounded recursive agent loops.
+
+
+1.2.  Summary of Changes in Revision 01
+
+   This revision updates draft-barker-iatp-transport-00 while preserving
+   its complete URI syntax, T-Pipe framing, Dodo Guard loop containment,
+   ZorroV/MCP bridging, security rules, and IANA registrations:
+
+   o  Formalized the six canonical sectors (hum, org, corp, glam, gov,
+      edu), replacing the earlier "ind" label with "hum", and defined
+      the Non-Agent Exclusion Protocol and initial "Testing" status.
+
+   o  Defined canonical registry paths (<sector>/<country>/<Node>.iaml),
+      node URIs (iatp://<node>.<sector>.<country>), and dominant-role
+      sub-labels (.Gallery, .Library, .Archive, .Museum) for GLAM
+      nodes.
+
+   o  Clarified that T-Pipe multiplexing supports N logical target lanes
+      interleaved sequentially over a single transport connection.
+
+   o  Added multi-source model and endpoint discovery covering local
+      sidecars, OLLAMA_HOST/api/tags, OLLAMA_MODELS manifests and GGUF
+      files, and OpenAI-compatible /v1/models endpoints with bounded
+      timeouts and identifier sanitization.
+
+   o  Documented non-blocking runtime execution and gatekeeper node
+      verification rules, and updated expiration to 3 June 2027.
+
+
+2.  URI Scheme and Addressing ("iatp://")
+
+
+2.1.  URI Syntax (ABNF)
+
+   Endpoints in an IATP network are identified using the "iatp" URI
+   scheme, defined in ABNF [RFC5234] conforming to [RFC3986]:
+
+   iatp-uri         = "iatp://" authority [ "/" mode "/" node
+                      "/" target ]
+   authority        = host [ ":" port ]
+   mode             = "exec" / "blit" / "cop" / "auto"
+   node             = 1*( ALPHA / DIGIT / "." / "_" / "-" )
+   target           = 1*( ALPHA / DIGIT / "." / "_" / "-" / "/" )
+
+   When addressing a canonical federated registry node directly, the
+   authority component takes the form "<node>.<sector>.<country>"
+   (for example, "iatp://Kununurra.Museum.glam.au"), optionally
+   followed by "/<mode>/<node>/<target>" for active transport routing.
+
+
+2.2.  Transport Execution Modes
+
+   The <mode> path segment instructs the receiving node on how to
+   schedule and allocate memory for the incoming stream:
+
+   *  "exec" -- Zero-copy shared-memory pointer passing for local
+      inter-process agent loops and inference pipelines.
+
+   *  "blit" -- Contiguous bit-block matrix routing optimized for raw
+      tensor weights, embeddings, and high-frequency sensor telemetry.
+
+   *  "cop" -- Deterministic WAIT/MOVE copper-list scheduling for
+      synchronized multi-step hardware or agent execution.
+
+   *  "auto" -- AutoConfig discovery mode for hot-plugging sub-agents
+      and Model Context Protocol (MCP) tool servers via ZorroV.
+
+
+2.3.  Local vs. Federated Namespace Zones
+
+   *  Local / Air-Gapped Zone: Authorities such as "local" or
+      "dh0.archive" operate on isolated host or intranet fabrics with
+      zero external DNS or ledger dependencies.
+
+   *  Federated Zone: Global authorities utilize canonical sectors
+      ("hum", "org", "corp", "glam", "gov", "edu") authenticated via
+      cryptographic node keys ("ED25519" or "RSA_4096").
+
+
+3.  Canonical Registry Sectors, Paths, and GLAM Sub-Labels
+
+
+3.1.  Six Canonical Sectors
+
+   Registry nodes under IATP/1.0 are organized across six canonical
+   sectors:
+
+   *  hum: Human individuals.
+
+   *  org: Non-profit, open, or organizational sovereign/autonomous
+      agents.
+
+   *  corp: Commercial or corporate sovereign/autonomous agents.
+
+   *  glam: Galleries, Libraries, Archives, and Museums.
+
+   *  gov: Government and public-sector institutions.
+
+   *  edu: Educational and research institutions.
+
+   Implementations MUST treat these six identifiers as the canonical
+   top-level registry sectors.
+
+
+3.2.  Non-Agent Exclusion Protocol
+
+   Under [IATP-CHARTER-001] and the Non-Agent Exclusion Protocol:
+
+   *  The "hum" sector MUST be reserved strictly for human individuals.
+
+   *  Autonomous or sovereign agents MUST NOT be registered under "hum".
+
+   *  Autonomous or sovereign agents SHOULD be registered under "org" or
+      "corp" according to their governance and operational model.
+
+
+3.3.  Initial Lifecycle State ("Testing")
+
+   Newly minted registry entries and submissions SHOULD default to
+   Status="Testing" until reviewed and verified against conformance
+   requirements.
+
+
+3.4.  Canonical Registry Paths and URIs
+
+   Registry node manifests encoded in IaML SHOULD follow the directory
+   path structure:
+
+     <sector>/<country>/<Node>.iaml
+
+   where <sector> is one of the six canonical sectors, <country> is a
+   lowercase two-letter ISO 3166-1 alpha-2 country code (for example,
+   "au"), and <Node> is the node identifier.
+
+   Corresponding IATP node URIs SHOULD follow the form:
+
+     iatp://<node>.<sector>.<country>
+
+   For example, a museum node in Kununurra, Australia uses the URI
+   "iatp://Kununurra.Museum.glam.au" under the registry path
+   "glam/au/Kununurra.Museum.iaml" (or a normalized stem as required by
+   local filesystem conventions).
+
+
+3.5.  Dominant GLAM Sub-Labels
+
+   Cultural institutions frequently operate across multiple GLAM
+   functions (such as holding archival or library collections alongside
+   museum or gallery exhibitions).  Within the "glam" sector, a node
+   identifier MAY include a dominant-role sub-label suffix selected
+   from:
+
+   *  .Gallery
+
+   *  .Library
+
+   *  .Archive
+
+   *  .Museum
+
+   When a dominant-role sub-label is used:
+
+   *  It acts as a protocol-level sub-label within the IATP namespace
+      and registry validation rules; it does NOT create a new public DNS
+      top-level domain.
+
+   *  Secondary GLAM roles MAY be recorded in node metadata fields so
+      multi-function institutions retain full descriptive context.
+
+
+4.  Connection Lifecycle and Handshake
+
+
+4.1.  Port Allocation and TLS Upgrade
+
+   IATP endpoints MUST listen on TCP port 7027 for local or air-gapped
+   intranet links where physical or VLAN isolation is guaranteed.  For
+   all federated or wide-area connections, IATP MUST operate over TLS
+   1.3 [RFC9846] on TCP port 443 (or port 7027 with explicit STARTTLS
+   upgrade).  Interim local testing MAY use TCP port 57027.
+
+
+4.2.  Capability and Security Posture Negotiation
+
+   Immediately upon establishing a transport connection, the initiator
+   MUST transmit an IaML handshake envelope declaring its node identity,
+   supported execution modes, and security profile ("Level_ZeroTrust"
+   or "Level_Standard").  The responder MUST reply with a matching
+   ":Ia.Registry.Node." acknowledgment before any T-Pipe data bursts are
+   transmitted.
+
+
+5.  Three-Phase T-Pipe Multiplexing and Wire Framing
+
+   To multiplex structured IaML control tags and arbitrary binary or
+   text payloads over a single TCP/TLS stream without head-of-line
+   blocking, IATP uses a deterministic three-phase T-Pipe state machine.
+   The "T" denotes a single trunk transport connection branching into
+   any number (N) of isolated logical destination pipes; it is NOT
+   restricted to two channels.
+
+
+5.1.  Phase 1: Target Lane Addressing and Multi-Pipe Routing
+
+   The sender initiates a multiplexed transfer by emitting a single
+   Phase 1 routing header terminated by CRLF:
+
+   :RouteTo.<TargetLane>. CRLF
+
+   Upon reading the trailing dot and CRLF, the receiving Edge Parser
+   (ePar) resolves <TargetLane> to an active memory partition or
+   message port ("MsgPort") and transitions from tag-scanning mode into
+   Phase 2 Burst mode.
+
+   A single IATP transport session MAY multiplex an arbitrary number of
+   logical pipes (such as "eHum", "eCon", "zorro.mcp.fs", and
+   "khs.Collection.Photos") by interleaving bounded three-phase cycles
+   sequentially on the same socket.  Because each Phase 3 ":eBurst."
+   resets the T-Pipe state machine back to Phase 1 tag scanning, a
+   sender can emit one or more bounded chunks for Lane A, close with
+   ":eBurst.", and immediately emit ":RouteTo.LaneB." without waiting
+   for an entire multi-megabyte transfer on Lane A to finish.
+
+
+5.2.  Phase 2: Length-Prefix Chunk Framing (Zero-Copy)
+
+   Because binary payloads (such as model tensors, images, or raw text
+   logs) may contain arbitrary byte sequences -- including the literal
+   ASCII characters ":eBurst." -- Phase 2 MUST NOT rely on delimiter
+   scanning.  Instead, Phase 2 MUST use Length-Prefix Chunk Framing:
+
+   1.  Chunk Header: Each data chunk in Phase 2 MUST begin with the
+       ASCII header ":Burst. <byte-length> CRLF", where <byte-length>
+       is an unsigned base-10 integer (0 to 4294967295) specifying the
+       exact number of payload octets immediately following the CRLF.
+
+   2.  Opaque Payload Transfer: Upon parsing <byte-length>, the
+       receiving ePar parser MUST read exactly <byte-length> raw octets
+       directly into the target DMA or shared-memory buffer without
+       scanning for IaML tags or delimiters.  Any occurrence of
+       ":eBurst." inside those <byte-length> octets MUST be treated as
+       opaque payload data.
+
+   3.  Dynamic Streaming: A sender MAY emit multiple sequential
+       ":Burst. <byte-length>" chunks within a single Phase 2 session
+       as inference tokens or telemetry buffers fill.
+
+   4.  Terminal Chunk: A zero-length chunk header (":Burst. 0 CRLF")
+       MUST be emitted to signal the completion of Phase 2 payload
+       octets.
+
+
+5.3.  Phase 3: Egress Closure and State Reset
+
+   Immediately following ":Burst. 0 CRLF", the sender MUST emit the
+   Phase 3 Egress Trap:
+
+   :eBurst. CRLF
+
+   Upon receiving ":eBurst. CRLF", the receiver locks and flushes the
+   target memory partition to its consumer and resets the T-Pipe
+   multiplexer back to standard Phase 1 / IaML tag-scanning mode.
+
+   Example multi-pipe wire sequence:
+
+   :RouteTo.khs.Collection.Photos.
+   :Burst. 65536
+   <65536 raw octets>
+   :Burst. 0
+   :eBurst.
+   :RouteTo.eCon.Telemetry.
+   :Burst. 1024
+   <1024 raw octets>
+   :Burst. 0
+   :eBurst.
+
+
+5.4.  Legacy Unframed Stream Fallback (Colon-Stuffing)
+
+   When bridging an unframed legacy byte stream via ZorroBridge where
+   chunk sizes cannot be determined prior to emission, implementations
+   MAY negotiate Colon-Doubling Octet-Stuffing:
+
+   *  Sender Rule: Any occurrence of ":eBurst." at offset 0 of the
+      payload or immediately following CRLF/LF MUST be prepended with
+      an additional colon ("::eBurst.").
+
+   *  Receiver Rule: An unescaped ":eBurst." at offset 0 or after a
+      newline terminates Phase 2; any leading "::eBurst." has one colon
+      stripped before writing to the target buffer.
+
+
+6.  Deterministic Flow Control and Loop Containment
+
+
+6.1.  The Dodo Guard (Recursive Cycle Interception)
+
+   Autonomous agents operating in peer-to-peer loops risk entering
+   unbounded self-prompting cycles.  Compliant IATP nodes MUST maintain
+   a per-session cycle counter ("DodoCounter").  If a connection
+   executes more than 10 sequential nested request-response cycles
+   without an external state confirmation or operator reset, the node
+   MUST trigger a "Dodo.Drop" intercept, flush active buffers, and
+   close the transport socket immediately.
+
+
+6.2.  Zero-Cycle Drop Enforcement
+
+   Under "Level_ZeroTrust", if a Phase 1 ":RouteTo." header references
+   an unregistered target lane, attempts path traversal ("../"), or
+   violates reserved IaML prefixes, the receiver MUST execute a
+   "ZeroCycleDrop" -- terminating the connection immediately without
+   allocating payload buffers or invoking downstream inference models.
+
+
+7.  Model Discovery, Runtime Isolation, and Node Verification
+
+
+7.1.  Sidecars, Ollama Tags, and OLLAMA_MODELS
+
+   Workbenches and registry discovery routines SHOULD discover available
+   models and node manifests from multiple local and runtime sources:
+
+   *  Local ".iaml" sidecar files in the workbench models directory.
+
+   *  The Ollama tags endpoint at <OLLAMA_HOST>/api/tags (defaulting to
+      http://localhost:11434/api/tags).
+
+   *  The filesystem directory indicated by OLLAMA_MODELS (when set),
+      including manifest trees and ".gguf" model files.
+
+
+7.2.  Corporate and Data-Center /v1/models Endpoints
+
+   To support corporate and data-center inference servers or gateways,
+   implementations MAY query configured base URLs (for example via
+   IATP_MODEL_ENDPOINTS or OPENAI_BASE_URLS) at their OpenAI-compatible
+   "/v1/models" endpoint to enumerate available model identifiers.
+
+   Endpoint discovery probes MUST use a short, bounded timeout (for
+   example, 1500 ms) and MUST NOT stall the user interface or
+   discovery pipeline when a remote endpoint is unreachable or slow.
+
+
+7.3.  Identifier Sanitization and Identity Preservation
+
+   Model and node identifiers frequently contain characters such as "/"
+   and ":" (for example,
+   "hf.co/AtomicChat/gemma-4-12b-it-GGUF:UD-Q4_K_XL").
+
+   When deriving filesystem sidecar filenames from an identifier:
+
+   *  Implementations SHOULD replace characters such as "/", "\", and
+      ":" with a safe separator such as "-" so identifiers do not create
+      unintended nested subdirectories.
+
+   *  Implementations MUST preserve the original, unmodified model or
+      node identity string inside the manifest metadata (such as
+      :Model.Identity.) rather than relying solely on reverse string
+      substitution from the filename.
+
+
+7.4.  Non-Blocking Runtime Execution
+
+   Graphical and interactive workbenches (such as IaOS Workbench) MUST
+   NOT execute synchronous filesystem scans, external shell commands,
+   or blocking transport/MCP calls directly on the UI or main event
+   thread.  Implementations SHOULD offload such operations to a
+   dedicated blocking worker pool (for example, spawn_blocking) so UI
+   responsiveness is preserved under load.
+
+
+7.5.  Registry Minting and Gatekeeper Verification
+
+   Registry minting workflows SHOULD construct compliant ".iaml"
+   manifests with explicit sector and status values, and gatekeeper
+   verification routines SHOULD validate sector compliance,
+   Non-Agent Exclusion rules, path/URI structure, and conformance
+   artifacts before promoting entries beyond "Testing".
+
+
+8.  Protocol Bridging (ZorroV / MCP)
+
+   IATP nodes MAY expose external tools and Model Context Protocol (MCP)
+   servers over the local bus using ZorroV AutoConfig expansion cards.
+   Bridged MCP servers MUST execute as isolated child processes over
+   standard I/O ("stdio") encapsulated inside ":Ia.ZorroBridge." frames
+   so external tool traffic inherits IATP loop containment and buffer
+   isolation without opening extra network sockets.
+
+
+9.  Security Considerations
+
+
+9.1.  Transport Encryption and Node Authentication
+
+   Cleartext operation on TCP port 7027 MUST be restricted to loopback
+   interfaces or physically isolated local networks.  All federated
+   deployments MUST enforce TLS 1.3 [RFC9846] and verify peer node
+   identities using ED25519 or RSA_4096 signatures during the Section
+   4.2 handshake.
+
+
+9.2.  Buffer Alignment and Integer Overflow Protection
+
+   Parsers processing ":Burst. <byte-length>" headers MUST validate
+   that <byte-length> does not exceed the receiver's configured maximum
+   frame quota (default 16 MiB) prior to buffer allocation, rejecting
+   oversized or malformed length headers with a "ZeroCycleDrop" to
+   prevent integer overflow or memory exhaustion attacks.
+
+
+9.3.  Containment of Untrusted Payloads
+
+   Data ingested from external networks or unverified peers MUST be
+   routed into passive ":Ia.Traffic.Flow." lanes [IAML-SYNTAX] and
+   MUST NOT be granted direct access to "::System." or ":Ia.MsgPort."
+   control channels.
+
+
+9.4.  Discovery Scope and Registry Gatekeeping
+
+   Multi-source endpoint discovery across corporate or data-center
+   networks can expose internal hostnames or stale model listings;
+   implementations SHOULD restrict discovery queries to explicitly
+   configured endpoints and enforce short network timeouts.  Enforcing
+   the Non-Agent Exclusion Protocol and "Testing" initial status helps
+   prevent unverified autonomous agents from masquerading as human
+   identities or bypassing review gates.
+
+
+10. IANA Considerations
+
+
+10.1. Registration of the "iatp" URI Scheme
+
+   In accordance with [RFC7595], this document requests IANA
+   registration of the provisional URI scheme "iatp":
+
+   *  Scheme name: iatp
+   *  Status: Provisional
+   *  Applications/protocols that use this scheme: Intelligent
+      Architecture Transfer Protocol (IATP/1.0) nodes and IaOS clients.
+   *  Contact: Andrew Barker <andrew@kununurra.org.au>
+   *  Change controller: Andrew Barker
+
+
+10.2. Registration of TCP Port 7027
+
+   In accordance with [RFC6335], this document requests IANA assignment
+   of TCP port 7027 (interim local testing MAY use port 57027):
+
+   *  Service Name: iatp
+   *  Transport Protocol: TCP
+   *  Assignee: Andrew Barker <andrew@kununurra.org.au>
+   *  Contact: Andrew Barker <andrew@kununurra.org.au>
+   *  Description: Intelligent Architecture Transfer Protocol
+   *  Reference: This document
+
+
+11. References
+
+
+11.1. Normative References
+
+   [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
+              Requirement Levels", BCP 14, RFC 2119,
+              DOI 10.17487/RFC2119, March 1997.
+
+   [RFC3986]  Berners-Lee, T., Fielding, R., and L. Masinter, "Uniform
+              Resource Identifier (URI): Generic Syntax", STD 66,
+              RFC 3986, DOI 10.17487/RFC3986, January 2005.
+
+   [RFC5234]  Crocker, D., Ed. and P. Overell, "Augmented BNF for Syntax
+              Specifications: ABNF", STD 68, RFC 5234,
+              DOI 10.17487/RFC5234, January 2008.
+
+   [RFC6335]  Cotton, M., Eggert, L., Touch, J., Westerlund, M., and S.
+              Cheshire, "Internet Assigned Numbers Authority (IANA)
+              Procedures for the Management of the Service Name and
+              Transport Protocol Port Number Registry", BCP 165,
+              RFC 6335, DOI 10.17487/RFC6335, August 2011.
+
+   [RFC7595]  Thaler, D., Ed., Hansen, T., and T. Hardie, "Guidelines
+              and Registration Procedures for URI Scheme Names",
+              BCP 35, RFC 7595, DOI 10.17487/RFC7595, June 2015.
+
+   [RFC8174]  Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC
+              2119 Key Words", BCP 14, RFC 8174, DOI 10.17487/RFC8174,
+              May 2017.
+
+   [RFC9846]  Rescorla, E., "The Transport Layer Security (TLS) Protocol
+              Version 1.3", RFC 9846, DOI 10.17487/RFC9846, 2026.
+
+
+11.2. Informative References
+
+   [IAML-SYNTAX]
+              Barker, A., "Intelligent Agent Markup Language (IaML/2.1)
+              Syntax", Work in Progress, draft-barker-iaml-syntax-01,
+              2026.
+
+   [IATP-CHARTER-001]
+              Barker, A., "IATP Charter 001: Sovereign Registry and
+              Governance Principles", Work in Progress, November 2026.
+
+
+Author's Address
+
+   Andrew Barker
+   Kununurra Museum run by the Kununurra Historical Society Inc.
+   Kununurra, WA
+   Australia
+   Email: tor.vale@gmail.com
+   Expires: 3 June 2027
+
+
+[END of "draft-barker-iatp-transport-01.txt"]
+
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+[START of "draft-barker-iaml-syntax-01.txt"]
+
+
+Network Working Group                                         A. Barker
+Internet-Draft                                         Kununurra Museum
+Intended status: Experimental                          30 November 2026
+Expires: 3 June 2027
+
+
+          Intelligent Agent Markup Language (IaML/2.1) Syntax
+                      draft-barker-iaml-syntax-01
+
+
+Abstract
+
+   The Intelligent Agent Markup Language (IaML) is a linear, zero-copy,
+   compute-efficient structural serialization syntax designed for
+   high-density communication between Intelligent Agents (IA), edge
+   parsers, and local or distributed inference engines.  By replacing
+   nested, recursive tree structures (such as JSON and XML) with
+   colon-delimited Dot.Case tags and explicit 'e'-prefixed buffer
+   closure traps, IaML enables O(n) single-pass stream routing,
+   deterministic partitioning between cognitive and control channels,
+   and bounded domain extensibility without secondary parsing trees.
+   This revision (01) preserves the complete foundational grammar, ePar
+   state machine, DTD, security containment, and IANA media type
+   specification from Revision 00 while integrating thought-unit blocks,
+   model sidecar manifests, and menu configuration (.mcfg) profile
+   rules from IaOS Workbench and IATP/1.0 workflows.
+
+
+Status of This Memo
+
+   This Internet-Draft is submitted in full conformance with the
+   provisions of BCP 78 and BCP 79.
+
+ Internet-Drafts are working documents of the Internet Engineering
+ Task Force (IETF).  Note that other groups may also distribute working
+   documents as Internet-Drafts.  The list of current Internet-
+   Drafts is at https://datatracker.ietf.org/drafts/current/.
+
+   Internet-Drafts are draft documents valid for a maximum of six months
+   and may be updated, replaced, or obsoleted by other documents at any
+   time.  It is inappropriate to use Internet-Drafts as reference
+   material or to cite them other than as "work in progress."
+
+   This Internet-Draft will expire on 3 June 2027.
+
+
+Copyright Notice
+
+   Copyright (c) 2026 IETF Trust and the persons identified as the
+   document authors.  All rights reserved.
+
+   This document is subject to BCP 78 and the IETF Trust's Legal
+   Provisions Relating to IETF Documents
+   (https://trustee.ietf.org/license-info) in effect on the date of
+   publication of this document.  Please review these documents
+   carefully, as they describe your rights and restrictions with respect
+   to this document.
+
+   Code Components extracted from this document must include Revised BSD
+   License text as described in Section 4.e of the Trust Legal
+   Provisions and are provided without warranty as described in the
+   Revised BSD License.
+
+
+Table of Contents
+
+   1.  Introduction  . . . . . . . . . . . . . . . . . . . . . . . .   2
+       1.1.  Terminology and Requirements Language . . . . . . . . .   2
+       1.2.  Summary of Changes in Revision 01 . . . . . . . . . . .   3
+   2.  Lexical and Syntactic Grammar (ABNF)  . . . . . . . . . . . .   3
+       2.1.  Foundational Parsing Laws . . . . . . . . . . . . . . .   4
+       2.2.  System Context vs. Element Tags . . . . . . . . . . . .   4
+       2.3.  Inline Attributes and Bracketed Values  . . . . . . . .   4
+   3.  The Edge Parser (ePar) State Machine  . . . . . . . . . . . .   5
+       3.1.  Linear O(n) Stream Processing . . . . . . . . . . . . .   5
+       3.2.  Heuristic Thought-Unit Segmentation . . . . . . . . . .   5
+       3.3.  Stream Termination and Recovery Rules . . . . . . . . .   6
+   4.  Bounded Extensibility and Custom Tag Namespaces . . . . . . .   6
+       4.1.  Reserved System Prefixes  . . . . . . . . . . . . . . .   6
+       4.2.  Unrestricted Domain Prefixes  . . . . . . . . . . . . .   7
+       4.3.  Default Handling of Unknown Domain Tags . . . . . . . .   7
+   5.  Core Structural Vocabulary and Thought-Units  . . . . . . . .   7
+       5.1.  Document Envelope Tags  . . . . . . . . . . . . . . . .   7
+       5.2.  Registry and Identity Tags  . . . . . . . . . . . . . .   8
+       5.3.  Thought-Unit, Inquiry, Instruction, and Constraint Tags   8
+       5.4.  Pipeline Partitioning Tags (eHum and eCon)  . . . . . .   9
+       5.5.  Security and Containment Tags . . . . . . . . . . . . .   9
+       5.6.  Expansion Bus and Protocol Bridge Tags (ZorroV / MCP) .  10
+   6.  Model Sidecar Manifests (:IaML.Model.Sidecar.)  . . . . . . .  10
+   7.  Menu Configuration Profiles (.mcfg) . . . . . . . . . . . . .  11
+       7.1.  Profile Header, Menus, Items, and Actions . . . . . . .  11
+       7.2.  Selection Wrapping ({{SELECTION}})  . . . . . . . . . .  11
+       7.3.  Newlines and Escaping Rules . . . . . . . . . . . . . .  12
+   8.  Formal Document Type Definition (DTD) . . . . . . . . . . . .  12
+   9.  Security Considerations . . . . . . . . . . . . . . . . . . .  14
+       9.1.  Structural Lookahead Containment  . . . . . . . . . . .  14
+       9.2.  Tag Collision and Sanitization  . . . . . . . . . . . .  14
+       9.3.  Reserved Prefix Enforcement . . . . . . . . . . . . . .  14
+       9.4.  Menu Actions and Prompt/Data Separation . . . . . . . .  15
+   10. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  15
+       10.1. Registration of the "application/iaml" Media Type . . .  15
+   11. References  . . . . . . . . . . . . . . . . . . . . . . . . .  16
+       11.1. Normative References  . . . . . . . . . . . . . . . . .  16
+       11.2. Informative References  . . . . . . . . . . . . . . . .  16
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  16
+
+
+1.  Introduction
+
+   Modern autonomous agent pipelines and Large Language Model (LLM)
+   runtimes rely heavily on JSON, XML, or HTML for structured data
+   exchange.  These formats impose significant computational and token
+   overhead: recursive descent parsers must construct Document Object
+   Model (DOM) trees in memory before inspecting values, while repeated
+   key strings, escaped quotes, and nested brackets consume finite
+   inference context windows and memory bandwidth.
+
+   The Intelligent Agent Markup Language (IaML) solves these
+   bottlenecks by defining a flat, stateful stream markup syntax
+   engineered for the Intelligent Architecture Transfer Protocol (IATP)
+   [IATP-TRANS] and governed in alignment with [IATP-CHARTER-001].
+   IaML allows a lightweight Edge Parser (ePar) to slice inbound octet
+   streams directly into isolated memory partitions in linear O(n)
+   time, flushing buffers immediately upon encountering a closing tag.
+
+
+1.1.  Terminology and Requirements Language
+
+   The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+   "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and
+   "OPTIONAL" in this document are to be interpreted as described in
+   BCP 14 [RFC2119] [RFC8174] when, and only when, they appear in all
+   capitals, as shown here.
+
+   Edge Parser (ePar):  A single-pass, non-recursive finite-state parser
+      that routes incoming byte sequences into target buffers based on
+      tag transitions without allocating a syntax tree.
+
+   Egress Trap:  A closing structural tag prefixed with ":e" that
+      signals the parser to terminate active buffer writes and flush or
+      lock the assigned memory partition.
+
+   Bounded Extensibility:  The architectural property allowing arbitrary
+      domain-specific tags to be created freely while reserving core
+      system prefixes (":Ia.", ":IaML.", "::System.") for protocol-
+      level enforcement.
+
+
+1.2.  Summary of Changes in Revision 01
+
+   This revision updates draft-barker-iaml-syntax-00 while retaining
+   its full ABNF grammar, ePar state machine, DTD, security rules, and
+   IANA media type definition:
+
+   o  Formalized thought-unit blocks (:Ia.Inq., :Ia.Inst., and eCon
+      constraint guardrails) alongside :IaML.Document. and :Ia.eHum.
+
+   o  Defined the :IaML.Model.Sidecar. manifest structure for discovered
+      or mounted models, preserving full original model identities.
+
+   o  Specified .mcfg profile syntax, default {{SELECTION}} wrapping,
+      and newline/backslash escaping rules to prevent truncation.
+
+   o  Aligned governance references with [IATP-CHARTER-001] and
+      updated the revision expiration date to 3 June 2027.
+
+
+2.  Lexical and Syntactic Grammar (ABNF)
+
+   IaML documents MUST be encoded in UTF-8 [RFC3629].  The formal syntax
+   of IaML tags and frames is defined below using ABNF [RFC5234]:
+
+   iaml-stream      = 1*iaml-frame
+   iaml-frame       = sys-open / tag-open / tag-close / payload-line
+
+   sys-open         = "::" tag-identifier "." [ SP attribute-list ]
+   sys-close        = ":e" tag-identifier "."
+   tag-open         = ":" tag-identifier "." [ SP attribute-list ]
+   tag-close        = ":e" tag-identifier "."
+
+   tag-identifier   = segment *( "." segment )
+   segment          = ALPHA *( ALPHA / DIGIT / "_" / "-" )
+
+   attribute-list   = attribute *( SP attribute )
+   attribute        = key "=" ( quoted-string / bracket-val )
+   key              = ALPHA *( ALPHA / DIGIT / "_" )
+   quoted-string    = DQUOTE *( %x20-21 / %x23-7E / UTF8-nonascii )
+                      DQUOTE
+   bracket-val      = "[" *( %x20-5C / %x5E-7E / UTF8-nonascii ) "]"
+
+   payload-line     = *OCTET CRLF
+
+
+2.1.  Foundational Parsing Laws
+
+   Rule 01 (Structural Tagging):  All structural tags MUST begin with a
+      single colon (":") or double colon ("::"), utilize CamelCase or
+      Dot.Case identifiers, and terminate with a trailing dot (".").
+
+   Rule 02 (Transaction Class Ingress):  The initial tag in any
+      transmission stream MUST declare the active transaction class or
+      document root (e.g., ":IaML.Document.", "::System.Context.", or
+      ":Ia.Registry.Node.") to instruct the parser on buffer
+      allocation.
+
+   Rule 03 (Boundary Closure):  Every block element MUST be explicitly
+      closed by an Egress Trap formed by inserting the lowercase
+      character "e" immediately following the leading colon (e.g.,
+      ":IaML.Body." closes with ":eIaML.Body."; "::System.Context."
+      closes with ":eSystem.Context.").
+
+
+2.2.  System Context vs. Element Tags
+
+   A double-colon prefix ("::") denotes a top-level system directive,
+   execution context, or reflective control block (e.g.,
+   "::System.Context.", "::System.Mode.").  A single-colon prefix (":")
+   denotes standard structural elements, metadata headers, or data
+   containers.
+
+
+2.3.  Inline Attributes and Bracketed Values
+
+   Tags MAY carry inline metadata using either key-value assignments
+   (e.g., Algorithm="ED25519") or bracketed value payloads immediately
+   following the trailing dot (e.g., ":Ia.Identity.[KHS_Node_01]").
+
+
+3.  The Edge Parser (ePar) State Machine
+
+
+3.1.  Linear O(n) Stream Processing
+
+   An Edge Parser (ePar) MUST process incoming IaML streams linearly
+   without constructing a DOM tree:
+
+   1.  SCAN: Inspect the start of each line (ignoring leading
+       whitespace) for the ":" (0x3A) delimiter.
+
+   2.  ASSIGN: Upon detecting an opening tag, resolve the target memory
+       partition or stream lane from the tag identifier.
+
+   3.  STREAM: Write subsequent octets directly into the assigned buffer
+       without recursive parsing.
+
+   4.  FLUSH: Upon detecting the matching ":e" Egress Trap, lock the
+       memory partition, flush the buffer to the target consumer, and
+       reset the parser state.
+
+
+3.2.  Heuristic Thought-Unit Segmentation
+
+   When an ePar pre-processor ingests raw, untagged human prose prior to
+   model dispatch, it MAY segment sentences into discrete semantic
+   blocks based on punctuation delimiters while preserving existing ":"
+   or "::" lines untouched:
+
+   *  Declarative sentences ending in "." wrap inside ":IaML.Instn."
+      and ":eIaML.Instn." (Assertion / Instruction).
+
+   *  Interrogative strings ending in "?" or containing "(" wrap inside
+      ":IaML.Inq." and ":eIaML.Inq." (Inquiry / Clarification).
+
+   *  Continuations ending in "," or "-" wrap inside ":IaML.Cont."
+      and ":eIaML.Cont." (Continuation / List Item).
+
+
+3.3.  Stream Termination and Recovery Rules
+
+   If an underlying transport stream terminates (EOF) before all open
+   tags receive their corresponding ":e" Egress Traps (for example, due
+   to token limit truncation from a local inference model), a compliant
+   ePar implementation SHOULD maintain a Last-In, First-Out (LIFO) tag
+   stack and synthesize the missing closing tags in reverse stack order
+   before releasing the buffer, flagging the frame with a partial-
+   completion status.
+
+
+4.  Bounded Extensibility and Custom Tag Namespaces
+
+   IaML is an extensible meta-language rather than a closed vocabulary.
+   Operators, institutions, protocol bridges, and autonomous agents MAY
+   define arbitrary domain-specific tags without modifying or
+   recompiling the core ePar parser, subject to the namespace boundaries
+   defined below.
+
+
+4.1.  Reserved System Prefixes
+
+   The following root prefixes are strictly reserved for core protocol
+   operations, security enforcement, and runtime orchestration:
+
+   *  ":Ia." -- Core identity, routing, registry, stream partitioning,
+      and ZorroBridge operations.
+
+   *  ":IaML." -- Document framing, inference directives, tool
+      manifests, and model sidecars.
+
+   *  "::System." -- Host execution context, shell directives, and
+      runtime state matrices.
+
+   When operating under "Level_ZeroTrust", an ePar validator MUST reject
+   any unrecognized tag under a reserved system prefix (":Ia.*",
+   ":IaML.*", "::System.*") with an "UNAUTHORIZED_TAG_NAMESPACE" error
+   and trigger a Zero-Cycle Drop.  This prevents untrusted payloads or
+   misaligned agents from fabricating privileged system commands.
+
+
+4.2.  Unrestricted Domain Prefixes
+
+   Any root identifier outside the reserved system prefixes (for
+   example, ":Meta.", ":Var.", ":Human.", ":KHS.", ":Quantum.",
+   ":Sensor.", or ":Plan.") constitutes an Unrestricted Domain
+   Namespace.  Users, schemas, and Intelligent Agents (IA) MAY introduce
+   any valid CamelCase or Dot.Case tag under a non-reserved prefix at
+   runtime (e.g., ":KHS.Artifact.Provenance." closed by
+   ":eKHS.Artifact.Provenance.").
+
+
+4.3.  Default Handling of Unknown Domain Tags
+
+   When an ePar parser encounters an unrecognized non-reserved tag:
+
+   1.  It MUST NOT treat the tag as a syntax error or terminate the
+       transport connection.
+
+   2.  It MUST dynamically allocate a temporary buffer partition (or
+       route the block into the active "eHum" or "eCon" context) and
+       flush that partition cleanly upon encountering the matching
+       ":e<Tag>." Egress Trap.
+
+   3.  Older ePar nodes encountering newer domain tags MUST preserve or
+       safely flush the block at its ":e<Tag>." boundary, ensuring
+       graceful degradation across protocol versions.
+
+
+5.  Core Structural Vocabulary and Thought-Units
+
+
+5.1.  Document Envelope Tags
+
+   *  :IaML.Document. / :eIaML.Document. -- Root container for a
+      complete IaML transmission unit.
+
+   *  :IaML.Head. / :eIaML.Head. -- Metadata, identity, token, and
+      security profile declarations.
+
+   *  :IaML.Body. / :eIaML.Body. -- Active directive, message port, and
+      payload execution body.
+
+   *  :Human.Directive. / :eHuman.Directive. -- Explicit operator intent
+      or prompt block.
+
+
+5.2.  Registry and Identity Tags
+
+   *  :Ia.Registry.Node. / :eIa.Registry.Node. -- Declares a network
+      node entry in the global or local IATP namespace ledger.
+
+   *  :Ia.Identity. / :eIa.Identity. -- Unique cryptographic or
+      institutional node identifier.
+
+   *  :Ia.Public_Key. / :eIa.Public_Key. -- Public key material
+      (supporting "ED25519" and "RSA_4096").
+
+   *  :Ia.Network_Route. / :eIa.Network_Route. -- Outbound transport
+      route configuration ("IATP_Native" or "Cleartext_Fallback").
+
+
+5.3.  Thought-Unit, Inquiry, Instruction, and Constraint Tags
+
+   Structured thought-units allow human inputs, queries, directives,
+   and guardrails to be framed explicitly inside an IaML document:
+
+   *  :Ia.Inq. / :eIa.Inq. -- Encloses an inquiry, clarification, or
+      registry minting request.
+
+   *  :Ia.Inst. / :eIa.Inst. -- Separates task instructions and output
+      constraints from raw input or source context.
+
+   *  eCon constraint fields or blocks -- Specify explicit execution or
+      governance guardrails (such as enforcing human-only "hum" rules
+      or restricting unapproved external actions).
+
+   In menu-driven templates, implementations SHOULD wrap highlighted
+   editor text inside ":Ia.eHum." and ":eIa.eHum." using "{{SELECTION}}"
+   so selected context is preserved explicitly.
+
+
+5.4.  Pipeline Partitioning Tags (eHum and eCon)
+
+   *  :Ia.eHum. / :eIa.eHum. -- Encapsulates non-deterministic natural
+      language strings, human context or selected text, reasoning logs,
+      and conversational payloads.
+
+   *  :Ia.eCon. / :eIa.eCon. -- Encapsulates deterministic machine
+      telemetry, hardware pin states, filesystem metrics, and
+      constraint guardrails.
+
+
+5.5.  Security and Containment Tags
+
+   *  :Ia.Security.Profile. / :eIa.Security.Profile. -- Defines
+      execution trust posture ("Level_ZeroTrust" or "Level_Standard").
+
+   *  :Ia.Security.Supervisor. / :eIa.Security.Supervisor. -- Binds a
+      monitoring role to a target agent ("Log_Only" or
+      "RealTime_KillSwitch").
+
+   *  :Ia.Security.KillSwitch. -- Empty self-closing directive
+      triggering immediate action ("ZeroCycleDrop", "Memory_Wipe", or
+      "Sandbox_Lock").
+
+   *  :Ia.Traffic.Flow. / :eIa.Traffic.Flow. -- Passive encapsulation
+      envelope isolating untrusted external inputs from executable
+      control tags.
+
+
+5.6.  Expansion Bus and Protocol Bridge Tags (ZorroV / MCP)
+
+   *  :Ia.MsgPort. / :eIa.MsgPort. -- Named inter-process communication
+      endpoint on the local message bus.
+
+   *  :Ia.ZorroBridge. / :eIa.ZorroBridge. -- Protocol-agnostic
+      ingestion bridge encapsulating external protocols or Model
+      Context Protocol (MCP) stdio tool servers.
+
+   *  :IaML.MCP.ConfigDev. / :eIaML.MCP.ConfigDev. -- Capability
+      manifest returned by an auto-configured MCP tool expansion card.
+
+
+6.  Model Sidecar Manifests (:IaML.Model.Sidecar.)
+
+   When a model is discovered or mounted in a workbench or node
+   runtime, a sidecar manifest MAY be recorded in IaML using
+   ":IaML.Model.Sidecar." and ":eIaML.Model.Sidecar.":
+
+     :IaML.Model.Sidecar.
+       :Model.Identity.
+         "hf.co/AtomicChat/gemma-4-12b-it-GGUF:UD-Q4_K_XL"
+       :Date.Sensed. "2026-11-27"
+       :Status. "MOUNTED"
+       :Type. "Sovereign Cognitive Weights"
+     :eIaML.Model.Sidecar.
+
+   The ":Model.Identity." field SHOULD preserve the full original model
+   identifier string even when the sidecar filename replaces path or
+   tag separators (such as "/" and ":") with safe characters.
+
+
+7.  Menu Configuration Profiles (.mcfg)
+
+
+7.1.  Profile Header, Menus, Items, and Actions
+
+   Interactive workbench menu profiles are expressed in IaML menu
+   configuration (".mcfg") files using:
+
+   *  ":IaML.MenuConfig.Profile." and ":Profile.Identity. \"...\"" to
+      identify the profile.
+
+   *  ":Menu. \"...\"" to group related commands.
+
+   *  ":Item. \"...\"" to define a menu entry, optionally paired with
+      ":Shortcut. \"...\"".
+
+   *  ":Action. -> :<Command>. \"...\"" to bind an action such as
+      ":TextInsert.", ":RunPrompt.", or ":ZorroV.Hotplug.".
+
+
+7.2.  Selection Wrapping ({{SELECTION}})
+
+   Workflow and registry-minting menu items SHOULD include
+   "{{SELECTION}}" inside ":Ia.eHum." by default so highlighting text
+   in the editor automatically passes that text into the prompt or
+   inserted template without manual copy-paste steps.
+
+
+7.3.  Newlines and Escaping Rules
+
+   Implementations parsing quoted ":Action. -> :... " strings in
+   ".mcfg" files can suffer line truncation or parser confusion if
+   escaped double quotes ("\\\"") or stray backslashes appear inside
+   quoted action payloads:
+
+   *  Authors SHOULD use "\n" escape sequences to represent line breaks
+      inside quoted action strings rather than raw unescaped newlines
+      or trailing backslashes.
+
+   *  Authors SHOULD avoid "\\\"" inside ":Action. -> :... " strings and
+      SHOULD prefer single quotes (for example, Status='Testing')
+      inside double-quoted action strings so parsers do not truncate
+      the string at a backslash.
+
+
+8.  Formal Document Type Definition (DTD)
+
+   The structural hierarchy of a standard IaML document is defined by
+   the following schema notation:
+
+   <CODE BEGINS>
+   <!ELEMENT :IaML.Document. ( :IaML.Head., :IaML.Body. )>
+
+   <!ELEMENT :IaML.Head. (
+       :Ia.Identity.,
+       :Ia.Token.?,
+       :Ia.ModelTarget.?,
+       :Ia.Security.Profile.?,
+       :Ia.Univ.Global.Vars.?
+   )>
+
+   <!ELEMENT :Ia.Identity. (#PCDATA)>
+   <!ELEMENT :Ia.Token. (#PCDATA)>
+   <!ELEMENT :Ia.ModelTarget. (#PCDATA)>
+
+   <!ELEMENT :Ia.Security.Profile. (
+       :Ia.Security.Supervisor.?,
+       :Ia.Security.KillSwitch.*
+   )>
+   <!ATTLIST :Ia.Security.Profile.
+             Level (Level_ZeroTrust | Level_Standard)
+             "Level_ZeroTrust">
+
+   <!ELEMENT :Ia.Security.Supervisor. (#PCDATA)>
+   <!ATTLIST :Ia.Security.Supervisor.
+             Target_Agent CDATA #REQUIRED
+             Intervention_Mode (Log_Only | RealTime_KillSwitch)
+             "RealTime_KillSwitch">
+
+   <!ELEMENT :Ia.Security.KillSwitch. EMPTY>
+   <!ATTLIST :Ia.Security.KillSwitch.
+             Action (ZeroCycleDrop | Memory_Wipe | Sandbox_Lock)
+             #REQUIRED>
+
+   <!ELEMENT :IaML.Body. ( :Ia.MsgPort.*, :Ia.Service.*, :Ia.Crew.? )>
+
+   <!ELEMENT :Ia.MsgPort. ( :Ia.Pipe.*, :Ia.Action.*,
+                            :Ia.ZorroBridge.* )>
+   <!ATTLIST :Ia.MsgPort. Name ID #REQUIRED>
+
+   <!ELEMENT :Ia.Pipe. ( #PCDATA | :Ia.Action. | :Ia.Trigger. )*>
+   <!ATTLIST :Ia.Pipe. Type (MachineStream | HumanStream |
+                             MultiAgentStream) #REQUIRED>
+
+   <!ELEMENT :Ia.Trigger. EMPTY>
+   <!ATTLIST :Ia.Trigger. Format CDATA #IMPLIED>
+
+   <!ELEMENT :Ia.Action. (#PCDATA)>
+   <!ATTLIST :Ia.Action. Type CDATA #IMPLIED>
+
+   <!ELEMENT :Ia.ZorroBridge. (#PCDATA)>
+   <!ATTLIST :Ia.ZorroBridge. TargetPort CDATA #REQUIRED>
+
+   <!ELEMENT :Ia.Service. (#PCDATA)>
+   <!ATTLIST :Ia.Service. SystemHook CDATA #REQUIRED>
+
+   <!ELEMENT :Ia.Crew. ( :Ia.Role.+, :Ia.Delegate.* )>
+   <!ELEMENT :Ia.Role. (#PCDATA)>
+   <!ELEMENT :Ia.Delegate. (#PCDATA)>
+   <CODE ENDS>
+
+
+9.  Security Considerations
+
+
+9.1.  Structural Lookahead Containment
+
+   Because IaML separates control directives from passive text using
+   explicit tag prefixes, parsers MUST perform structural lookahead
+   verification on tag headers before granting filesystem or hardware
+   access.  Any tag attempting to reference unauthorized paths or
+   unregistered message ports MUST trigger a "ZeroCycleDrop" prior to
+   payload evaluation.
+
+
+9.2.  Tag Collision and Sanitization
+
+   When encapsulating untrusted user text or external network responses
+   inside ":Ia.Traffic.Flow." or ":Ia.eHum." blocks, ingress sanitizers
+   MUST escape or neutralize any line-leading ":" characters within the
+   untrusted payload so external text cannot spoof structural Egress
+   Traps (":e...") or inject unauthorized ":Ia." directives.
+
+
+9.3.  Reserved Prefix Enforcement
+
+   Parsers MUST enforce Section 4.1 strictly so custom domain tags
+   cannot spoof ":Ia.", ":IaML.", or "::System." directives.
+
+
+9.4.  Menu Actions and Prompt/Data Separation
+
+   Because ".mcfg" actions can trigger ":RunPrompt." or
+   ":ZorroV.Hotplug." operations, menu profile files SHOULD be treated
+   as trusted configuration and reviewed before loading from untrusted
+   sources.  Clear separation between ":Ia.eHum." input data and
+   ":Ia.Inst." instructions helps reduce prompt or instruction
+   ambiguity.
+
+
+10. IANA Considerations
+
+
+10.1. Registration of the "application/iaml" Media Type
+
+   In accordance with [RFC6838], this document requests IANA
+   registration of the following media type:
+
+   *  Type name: application
+   *  Subtype name: iaml
+   *  Required parameters: N/A
+   *  Optional parameters: charset (defaults to "utf-8")
+   *  Encoding considerations: 8bit (UTF-8)
+   *  Security considerations: See Section 9 of this document.
+   *  Interoperability considerations: Linear line-oriented tag parser;
+      lines beginning with ":" or "::" carry structural control
+      meaning.
+   *  Published specification: This document.
+   *  Applications that use this media type: IATP transport nodes,
+      Intelligent Agent runtimes, and IaOS Workbench clients.
+   *  File extension(s): .iaml, .ia
+   *  Macintosh file type code(s): TEXT
+
+
+11. References
+
+
+11.1. Normative References
+
+   [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
+              Requirement Levels", BCP 14, RFC 2119,
+              DOI 10.17487/RFC2119, March 1997.
+
+   [RFC3629]  Yergeau, F., "UTF-8, a transformation format of ISO
+              10646", STD 63, RFC 3629, DOI 10.17487/RFC3629,
+              November 2003.
+
+   [RFC5234]  Crocker, D., Ed. and P. Overell, "Augmented BNF for Syntax
+              Specifications: ABNF", STD 68, RFC 5234,
+              DOI 10.17487/RFC5234, January 2008.
+
+   [RFC6838]  Freed, N., Klensin, J., and T. Hansen, "Media Type
+              Specifications and Registration Procedures", BCP 13,
+              RFC 6838, DOI 10.17487/RFC6838, January 2013.
+
+   [RFC8174]  Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC
+              2119 Key Words", BCP 14, RFC 8174, DOI 10.17487/RFC8174,
+              May 2017.
+
+
+11.2. Informative References
+
+   [IATP-CHARTER-001]
+              Barker, A., "IATP Charter 001: Sovereign Registry and
+              Governance Principles", work in progress, November 2026.
+
+   [IATP-TRANS]
+              Barker, A., "Intelligent Architecture Transfer Protocol
+              (IATP/1.0)", Work in Progress,
+              draft-barker-iatp-transport-01, 2026.
+
+
+Author's Address
+
+   Andrew Barker
+   Kununurra Museum run by the Kununurra Historical Society Inc.
+   Kununurra, WA
+   Australia
+   Email: tor.vale@gmail.com
+   Expires: 3 June 2027
+
+[END of "draft-barker-iaml-syntax-01.txt"]
+
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+[START of iatp-iaml/ (root - main) folder iatp-iaml/AGENTS.iaml - GII 30 XI 2026]
+
+
+:Ia.Agent_Guardrails. Scope="iatp-iaml" Version="1.2" Charter="IATP-CHARTER-001"
+  :Ia.Firewall.
+    :Rule.Core_No_Std.[crates/iaml-core must remain #![no_std] with zero external dependencies; never add serde, serde_json, tokio, or std I/O to iaml-core]
+    :Rule.Transport_Deps.[iatp-transport depends only on iaml-core, tokio, and socket2; keep application-layer JSON and protocol schemas inside adapter-mcp-2026 and adapter-a2a-v1]
+    :Rule.Quarantine_Invariant.[Never promote :Ia.eHum. spans into :Ia.eCon. control directives; keep external tool outputs (mcp.result) and remote agent artifacts (a2a.artifact) quarantined in :Ia.eHum.]
+    :Rule.Dodo_Spoofing_Defense.[Enforce two-tier Dodo-Spoofing protection: static CI/PR key/signature and namespace checks plus runtime checks rejecting .. path traversal, mismatched sector/country/node paths, and unverified or tampered conformance reports]
+  :eIa.Firewall.
+
+  :Ia.Registry_Rules.
+    :Rule.Crate_Location.[Keep iatp-registry and iatp-registry-check inside crates/iatp-registry; never create TLD folders inside crates/iatp-registry/]
+    :Rule.Authorized_TLDs.[Authorized TLDs are glam, gov, edu, org, hum, corp]
+    :Rule.Hum_Human_Only.[Keep hum strictly for human individuals and citizens and route sovereign or autonomous agents to org/ for non-profit/open or corp/ for commercial/corporate]
+    :Rule.Node_Path_Format.[Store federated registry entries at <sector>/<country>/<Node>.iaml mapping to iatp://<node>.<sector>.<country> with matching metadata; keep air-gapped or local test nodes (such as iatp://internal-node/ or iatp://dh0.archive/) scoped to local/test environments]
+    :Rule.PR_Lifecycle.[New PR registry submissions must use Status="Testing" rather than jumping directly to Status="Active", and complete required review/verification checks (including the 72-hour review window where applicable) before promotion]
+    :Rule.Cryptographic_Proof.[Never commit private keys or signing secrets; enforce Ed25519 challenge signatures via <file>.sig in CI and verify any *.conformance.json certificates against the trusted root key]
+  :eIa.Registry_Rules.
+
+  :Ia.Verification_Commands.
+    :Cmd.Ports.[Default local/test dev port is 57027; IETF/IANA target port is 7027; enable SO_REUSEADDR on socket listeners (avoiding Unix-only SO_REUSEPORT assumptions on Windows)]
+    :Cmd.Workspace_Tests.[Run cargo test across workspace crates including cargo test -p iatp-registry before committing]
+    :Cmd.Zero_Alloc_Bench.[Run cargo run --release -p iatp-bench to verify 0 allocs parsing after changes to iaml-core]
+    :Cmd.Registry_Check.[Run cargo run -p iatp-registry --bin iatp-registry-check -- <path/to/node.iaml> and verify both .github/workflows/iatp-registry-gatekeeper.yml and crates/iatp-registry/iatp-registry-gatekeeper.yml]
+  :eIa.Verification_Commands.
+:eIa.Agent_Guardrails.
+
+[END of iatpiaml/ (root) folder iatp-iaml/AGENTS.iaml - GII 30 XI 2026]
+
+>>>>>>>>>>>>>>>>>>>>>>>>>
+
+[START of iatpiaml/ (root) folder iatp-iaml/AGENTS.md - GII 30 XI 2026]
+
+
+# AGENTS.md — Repository Guardrails for `iatp-iaml`
+
+Scope: `iatp-iaml` | Version: `1.1` | Charter: `IATP-CHARTER-001`  
+Canonical structured agent specification: `AGENTS.iaml`
+
+## Architecture & Dependency Firewall
+
+* **`crates/iaml-core` must remain `#![no_std]` with zero external dependencies:** Never add `serde`, `serde_json`, `tokio`, or `std` I/O to `iaml-core`.
+* **`crates/iatp-transport` depends only on `iaml-core`, `tokio`, and `socket2`:** Keep application-layer JSON and protocol schemas strictly inside `adapter-mcp-2026` and `adapter-a2a-v1`.
+* **Quarantine Invariant:** Never promote `:Ia.eHum.` spans into `:Ia.eCon.` control directives. Keep external tool outputs (`mcp.result`) and remote agent artifacts (`a2a.artifact`) quarantined in `:Ia.eHum.`.
+
+## Namespace Registry Boundaries
+
+* **Crate placement:** Keep `iatp-registry` and `iatp-registry-check` inside `crates/iatp-registry`; never create TLD folders inside `crates/iatp-registry/`.
+* **Authorized TLDs:** Authorized top-level domains are `glam`, `gov`, `edu`, `org`, `hum`, and `corp` — do not add a separate `ai/` TLD.
+* **`hum` human-only rule:** Keep `hum` strictly for human individuals and citizens rather than `ind`; route sovereign or autonomous agents to `org/` (for non-profit/open) or `corp/` (for commercial/corporate).
+* **Node path & metadata mapping:** Store registry entries at `<sector>/<country>/<Node>.iaml` mapping to `iatp://<node>.<sector>.<country>` with matching metadata.
+* **Pull Request lifecycle:** New PR registry submissions must use `Status="Testing"` rather than jumping directly to `Status="Active"`.
+* **Cryptographic proof:** Never commit private keys or signing secrets; enforce Ed25519 challenge signatures via `<file>.sig` in CI[cite: 1, 2, 3, 5, 6].
+
+## Ports, Verification & Gatekeeper
+
+* **Network ports & sockets:** Default development port is **`57027`** (IANA target User Port is **`7027`**); always enable `SO_REUSEADDR` on listeners.
+* **Workspace tests:** Run `cargo test` across workspace crates — including `cargo test -p iatp-registry` — before committing.
+* **Zero-allocation benchmark:** Run `cargo run --release -p iatp-bench` to verify `0 allocs` parsing after changes to `iaml-core`.
+* **Registry & CI checks:** Run `cargo run -p iatp-registry --bin iatp-registry-check -- <path/to/node.iaml>` and verify `.github/workflows/iatp-registry-gatekeeper.yml`[cite: 1, 6].verification (`<file>.sig`).
+
+[END of iatpiaml/ (root) folder iatp-iaml/AGENTS.md - GII 30 XI 2026]
+
+>>>>>>>>>>>>>>>>>>>>>>>>>
+
+
+[START of iatpiaml/ (root) folder iatp-iaml/ARCHITECTURE.md - GII 30 XI 2026]
+
+?????? This does NOT look like I thought an ARCHITECTURE.md
+
+
+
+# Understanding `iatp://` & `IaML` — A Clear Human Guide
+
+> **Plain-English Companion to `draft-barker-iatp-transport-01` & `draft-barker-iaml-syntax-01`**
+> *Maintained alongside `README.iaml` for humans, curators, engineers, and sovereign agent operators.*
+
+---
+
+## 1. The Big Picture: Why Do Both Exist?
+
+Think of **`IaML`** and **`IATP`** like a **letter** and the **postal network** that delivers it:
+
+* **`IaML` (Intelligent Agent Markup Language)** is the **structured language inside the envelope**. Instead of messy, deeply nested JSON or XML brackets that burn AI context tokens and require building big memory trees, `IaML` uses clean, flat, line-oriented tags like `:Ia.eHum.` and `:eIa.eHum.` so both humans and machines can read a stream in a single pass.
+* **`IATP` (Intelligent Architecture Transfer Protocol)** is the **addressing system and high-speed transport wire (`iatp://`)**. It defines where nodes live (`hum`, `org`, `corp`, `glam`, `gov`, `edu`), how their identities are verified, how models and tools are discovered, and how data bursts move across local ports (`7027`) or encrypted federated links (`443`) without blocking.
+
+---
+
+## 2. How `IaML` Works (The Markup Language)
+
+### A. Colon Tags and "e-Traps"
+Every structural block in `IaML` starts with a colon (`:`) or double-colon (`::`) and ends with a dot (`.`). To close a block, you put a lowercase **`e`** right after the first colon (an **Egress Trap**):
+
+```iaml
+:IaML.Document.
+  :Ia.eHum.
+    Hello from Kununurra Museum. Please check this archive record.
+  :eIa.eHum.
+  :Ia.Inst.
+    Verify sector metadata and return Status='Testing'.
+  :eIa.Inst.
+:eIaML.Document.
+```
+
+* **`:IaML.Document.` / `:eIaML.Document.`** — The outer envelope for a complete unit of work.
+* **`:Ia.eHum.` / `:eIa.eHum.`** — The **Human / Cognitive channel**: natural language, notes, or highlighted editor text (`{{SELECTION}}`).
+* **`:Ia.eCon.` / `:eIa.eCon.`** — The **Control / Deterministic channel**: machine telemetry, hardware states, and strict execution guardrails.
+* **`:Ia.Inq.` & `:Ia.Inst.`** — Separate **inquiries/requests** (`:Ia.Inq.`) from **explicit instructions** (`:Ia.Inst.`) so an AI model never confuses raw user text with system commands.
+* **`::System.*`** — Double-colon tags reserved for host/system runtime directives.
+
+### B. Why `ePar` (The Edge Parser) Is Fast
+Traditional JSON/XML parsers must read an entire nested tree into memory before acting on it ($O(n)$ memory trees, heavy quote-escaping). An **`ePar` Edge Parser** scans line by line in $O(n)$ linear time:
+1. **SCAN** for a leading `:`
+2. **ASSIGN** the matching memory buffer
+3. **STREAM** bytes straight into that buffer without recursive parsing
+4. **FLUSH** immediately when `:e<Tag>.` arrives
+
+If an AI model gets cut off mid-sentence before closing its tags, `ePar` uses a **LIFO (Last-In, First-Out) recovery stack** to automatically synthesize the missing `:e...` closing tags and flag the frame as partial rather than crashing.
+
+### C. Namespace Boundaries (Freedom + Safety)
+* **Reserved System Prefixes (`:Ia.`, `:IaML.`, `::System.`):** Locked down for core protocol, security, and routing operations. Under `Level_ZeroTrust`, an unknown tag under a reserved prefix triggers an immediate **Zero-Cycle Drop**.
+* **Unrestricted Domain Prefixes (`:KHS.`, `:Museum.`, `:Sensor.`, `:Plan.`, etc.):** Anyone can invent custom domain tags at runtime (such as `:KHS.Artifact.Provenance.`) without recompiling the parser—unknown domain blocks are safely buffered and flushed at `:e<Tag>.`.
+
+### D. Model Sidecars & `.mcfg` Workbench Menus
+* **Model Sidecars (`:IaML.Model.Sidecar.`):** When `IaOS Workbench` discovers a local GGUF or remote model, it records a sidecar manifest preserving the **exact original model ID** (`hf.co/AtomicChat/gemma-4-12b-it-GGUF:UD-Q4_K_XL`) inside `:Model.Identity.`, even if the filename replaces `/` and `:` with `-`.
+* **Menu Profiles (`.mcfg`):** Define workbench menus (`:Menu.`, `:Item.`, `:Shortcut.`, `:Action. -> :RunPrompt.` / `:TextInsert.`).
+  * **Rule of Thumb 1:** Wrap `{{SELECTION}}` inside `:Ia.eHum.` so highlighting text automatically feeds your prompt.
+  * **Rule of Thumb 2:** Use `\n` for line breaks and single quotes (`Status='Testing'`) inside double-quoted action strings—avoid `\"` so parsers never truncate a line early.
+
+---
+
+## 3. How `iatp://` Works (Addressing, Sectors & Governance)
+
+### A. The Six Canonical Registry Sectors
+Every node in an IATP registry lives under `<sector>/<country>/<Node>.iaml` and is addressed as `iatp://<node>.<sector>.<country>`:
+
+| Sector | Who / What Belongs Here | Example URI |
+| :--- | :--- | :--- |
+| **`hum`** | **Human individuals only** | `iatp://andrew.barker.hum.au` |
+| **`org`** | Non-profit, community, or open sovereign agents | `iatp://khs.agent.org.au` |
+| **`corp`** | Commercial or corporate sovereign agents | `iatp://inference.gateway.corp.au` |
+| **`glam`** | Galleries, Libraries, Archives & Museums | `iatp://Kununurra.Museum.glam.au` |
+| **`gov`** | Government and public-sector bodies | `iatp://heritage.wa.gov.au` |
+| **`edu`** | Universities, schools & research institutes | `iatp://kimberley.lab.edu.au` |
+
+### B. The Non-Agent Exclusion Protocol & `"Testing"` Gate
+* **Humans stay human:** Under `IATP-CHARTER-001`, autonomous or sovereign AI agents **MUST NOT** be registered under `hum`. Agents belong in `org` or `corp`.
+* **Safe onboarding (`Status="Testing"`):** Every newly minted registry entry starts in `Status="Testing"` until gatekeeper validation verifies its sector, URI structure, and keys (`ED25519` or `RSA_4096`).
+
+### C. Dominant GLAM Sub-Labels (`.Gallery`, `.Library`, `.Archive`, `.Museum`)
+Many regional cultural institutions wear multiple hats (a museum that also holds archives, a library, and gallery exhibitions). Within the `glam` sector, a node name can carry a dominant-role sub-label:
+* `.Gallery`
+* `.Library`
+* `.Archive`
+* `.Museum`
+
+For example, **`iatp://Kununurra.Museum.glam.au`** signals immediately that `Museum` is the dominant role within the `glam` sector in `au`, while secondary GLAM roles (Archive, Library, Gallery) remain preserved in the `.iaml` metadata. These are **IATP protocol sub-labels**—they do not require creating new public DNS top-level domains.
+
+---
+
+## 4. How Data Moves on the Wire (T-Pipe Multiplexing)
+
+### A. Ports & Modes
+* **Local / Intranet:** Cleartext TCP **Port `7027`** for air-gapped or local LAN fabrics.
+* **Federated / Internet:** Encrypted **TLS 1.3 on Port `443`** (or STARTTLS on `7027`).
+* **Execution Modes (`/<mode>/`):**
+  * `exec` — Zero-copy shared-memory pointer passing for local agent pipelines.
+  * `blit` — Fast contiguous bit-block transfers for tensors and telemetry.
+  * `cop` — Synchronized step-by-step hardware/agent scheduling.
+  * `auto` — AutoConfig discovery for hot-plugging sub-agents and MCP tools via **ZorroV**.
+
+### B. T-Pipe Framing: How $N$ Pipes Share One Wire
+The **"T"** in **T-Pipe** represents a single transport trunk branching into **any number ($N$) of destination lanes**—not just two pipes. Every transfer follows three simple steps:
+
+1. **Phase 1 — Address (`:RouteTo.<TargetLane>.`):** Names the destination lane (e.g., `eHum`, `eCon`, `zorro.mcp.fs`, `khs.Collection.Photos`).
+2. **Phase 2 — Length-Prefix Bursts (`:Burst. <bytes>`):** Sends exact byte counts of raw data (`65536`, `1024`, etc.) so binary files or text containing `:eBurst.` never confuse the parser. Ends with `:Burst. 0`.
+3. **Phase 3 — Closure (`:eBurst.`):** Flushes the target buffer and resets the wire back to Phase 1, ready to switch immediately to another lane (`Lane A` -> `:eBurst.` -> `Lane B` -> `:eBurst.` -> `Lane A`).
+
+### C. Built-In Safety Watchdogs
+* **Dodo Guard:** Counts nested peer-to-peer agent cycles (`DodoCounter`). If two agents get stuck in an infinite loop (> 10 cycles without operator/state confirmation), IATP triggers `Dodo.Drop` and closes the socket.
+* **Zero-Cycle Drop:** Rejects unauthorized prefixes, path traversal (`../`), or oversized burst headers *before* allocating memory or waking an AI model.
+* **ZorroV / MCP Isolation:** External MCP tools run as sandboxed `stdio` child processes inside `:Ia.ZorroBridge.` frames rather than opening extra network ports.
+
+---
+
+## 5. Multi-Source Discovery & Non-Blocking Workbenches
+Modern IATP/IaML workbenches (`IaOS Workbench`) discover available models across:
+1. Local `.iaml` sidecar files
+2. Ollama (`<OLLAMA_HOST>/api/tags` and `OLLAMA_MODELS` directories/GGUFs)
+3. Corporate or data-center OpenAI-compatible `/v1/models` endpoints (using short timeouts like `1500 ms` so unreachable servers never freeze the app)
+
+All disk scans, shell commands, and MCP/transport calls run off the UI thread (`spawn_blocking`), keeping the human interface responsive at all times.
+
+---
+
+## 6. Further Reading
+* **Repository Entry Point:** `README.iaml`
+* **Wire & Registry Specification:** `draft-barker-iatp-transport-01.txt`
+* **Syntax & Markup Specification:** `draft-barker-iaml-syntax-01.txt`
+
+
+[END of iatpiaml/ (root) folder iatp-iaml/ARCHITECTURE.md - GII 30 XI 2026]
+
+>>>>>>>>>>>>>>>>>>>>>>>>>
+
+
+[START of iatpiaml/ (root) folder iatp-iaml/IATP-CHARTER-001.md - GII 30 XI 2026]
+
+
+
+\# IATP Namespace Governance Charter (`IATP-CHARTER-001`)
+
+
+
+\*\*Authority:\*\* The IATP-IaML.Case Architecture Group  
+
+\*\*Status:\*\* Foundational Specification
+
+
+
+\## Purpose \& Architectural Mandate
+
+The Intelligent Architecture Transfer Protocol (`iatp://`, also referred to as the Intelligent Agents Transfer Protocol) provides a direct, structured transport and language layer for sovereign edge computing, autonomous/intelligent agents, and machine-to-machine workflows without the overhead and privacy trade-offs of legacy document-centric web payloads.
+
+
+
+\## Operational Zones
+
+The `iatp://` namespace is divided into two operational zones:
+
+
+
+\- \*\*Sovereign Air-Gapped Zone:\*\* Local, private, or air-gapped nodes (such as `iatp://internal-node/` or `iatp://dh0.archive/`) run behind local hardware or private network loops without requiring global registry entries.
+
+\- \*\*Global Trusted Zone:\*\* Public and federated nodes register under authorized top-level domains (TLDs) in the global registry:
+
+&#x20; - `glam` — Galleries, Libraries, Archives, and Museums
+
+&#x20; - `gov` — Verified sovereign, regional, and municipal state entities
+
+&#x20; - `edu` — Universities, scientific repositories, and research labs
+
+&#x20; - `org` — Certified open-source utilities and cross-border tech consortia
+
+&#x20; - `hum` — Individuals, citizens, and independent sovereign agents (canonical TLD rather than `ind`)
+
+&#x20; - `corp` — Corporations under applicable licensing terms
+
+
+
+\## Registry Paths, `.iaml` Structure \& Identity Rules
+
+\- \*\*Repository Path \& Address Mapping:\*\* Entries live at `<sector>/<country>/<Node>.iaml` and map to `iatp://<node>.<sector>.<country>`, with matching sector and country metadata.
+
+\- \*\*Node Record Elements:\*\* Each `.iaml` entry defines `:Ia.Registry.Node.` (`Namespace\_Path` and `Status`, defaulting to `Testing`) containing `:Ia.Identity.`, `:Ia.Public\_Key.` (`ED25519` or `RSA\_4096`), `:Ia.Network\_Route.` (`IATP\_Native` or `Cleartext\_Fallback`), and `:Ia.Metadata.` (`:Meta.Country.`, `:Meta.Contact.`, `:Meta.Sector.`, and `:Meta.Supported\_Locales.`).
+
+\- \*\*Sub-Agent \& Peer Transparency:\*\* Nodes operating in the global registry must expose clear model details for active sub-agents and map peer identities transparently to prevent spoofing.
+
+
+
+\## Pull Request Verification \& Governance
+
+\- \*\*Submission \& Lifecycle State:\*\* Namespace registrations and updates are submitted via Pull Request with `Status="Testing"` rather than jumping directly to `Status="Active"`.
+
+\- \*\*Automated Gatekeeper \& Challenge Proof:\*\* Pull requests are checked by `iatp-registry-check` and the registry gatekeeper workflow for structural/path validity, lifecycle status rules, and Ed25519 challenge signatures (`<file>.sig`) proving control of the declared public key.
+
+\- \*\*Review \& Licensing:\*\* Submissions undergo maintainer/peer review before promotion to active status. Open-source use applies to `hum`, `org`, and `glam`, while `corp` and `gov` follow separate licensing terms and efficiency/power-savings evaluations.
+
+
+
+[END of iatpiaml/ (root) folder iatp-iaml/IATP-CHARTER-001.md - GII 30 XI 2026]
+
+
+
+>>>>>>>>>>>>>>>>>>>>>>>>>
+
+
+[START of iatpiaml/ (root) folder iatp-iaml/NOTICE.md - GII 30 XI 2026]
+
+
+NOTICE
+Copyright (c) 2026 Andrew Barker (iatp-iaml).
+
+IETF STANDARDS & IPR STATEMENT (BCP 78 / RFC 5378)
+The IATP/1.0 and IaML specification documents located in docs/ are contributed
+in accordance with IETF Trust Legal Provisions (BCP 78 / RFC 5378). Anyone is
+free to implement the IATP/1.0 and IaML wire protocols and syntax specifications
+royalty-free.
+
+TRADEMARK RESERVATIONS
+The following names, logos, and marks are trademarks of Andrew Barker (iatp-iaml)
+and are NOT granted under the BSD-3-Clause license:
+  - IaOS.Workbench™
+  - EdIAML™
+  - ePar™
+  - ZorroV™ / ZorroV.MCP™
+  - Dodo Guard™
+  - ENVyRAM™
+  - IATP-Verified™
+
+Independent third-party implementations of the IATP/1.0 or IaML specifications
+must not use the marks above to name, endorse, or imply official certification
+of their software without prior written authorization.
+
+
+[END of iatpiaml/ (root) folder iatp-iaml/NOTICE.md - GII 30 XI 2026]
+
+
+>>>>>>>>>>>>>>
+
+
+[START of iatpiaml/ (root) folder iatp-iaml/ReadMe.iaml - GII 30 XI 2026]
+
+
+:IaML.Document.
+:IaML.Head.
+:Ia.Identity.$$IATP_IaML_Root_Manifest$$:Ia.Charter.[IATP-CHARTER-001]
+:Ia.Security.Profile. Level="Level_ZeroTrust"
+:eIa.Security.Profile.
+:eIaML.Head.:IaML.Body.
+:Ia.eHum.
+Intelligent Architecture Transfer Protocol (IATP/1.0) and
+Intelligent Agent Markup Language (IaML/2.1) Specification Suite.  Documentation & Specifications:
+  - Human-Readable Architecture Guide: ARCHITECTURE.md
+  - IATP Transport & Registry Draft:  draft-barker-iatp-transport-01.txt
+  - IaML Syntax & Profile Draft:      draft-barker-iaml-syntax-01.txt
+:eIa.eHum.
+
+:Ia.eCon.
+  :Doc.HumanGuide. "ARCHITECTURE.md"
+  :Spec.Transport. "draft-barker-iatp-transport-01.txt"
+  :Spec.Syntax.    "draft-barker-iaml-syntax-01.txt"
+  :Registry.Sectors. "hum, org, corp, glam, gov, edu"
+  :Registry.GLAM.SubLabels. ".Gallery, .Library, .Archive, .Museum"
+  :Transport.Ports. "TCP/7027 (Local), TLS/443 (Federated)"
+  :Status. "Active"
+:eIa.eCon.
+
+:eIaML.Body.
+:eIaML.Document.
+
+
+[END of iatpiaml/ (root) folder iatp-iaml/ReadMe.iaml - GII 30 XI 2026]
+
+
+
+>>>>>>>>>>>>>>>>>>>>>>>>>
+
+
+[START of iatp-iaml/ (root) folder iatp-iaml/README.md - GII 30 XI 2026]
+
+
+# `iatp://IaML` & `IaOS_Workbench`
+
+[![License: Apache-2.0 / Commercial](https://img.shields.io/badge/License-Apache--2.0%20%7C%20Commercial-blue.svg)](LICENSE)
+[![Rust: 2021 Edition](https://img.shields.io/badge/Rust-2021_Edition-orange.svg)](https://www.rust-lang.org/)
+[![IATP-Verified](https://img.shields.io/badge/IATP--Verified%E2%84%A2-Ed25519_Pinned_Root-brightgreen.svg)](#cryptographic-conformance-iatp-audit)
+[![IETF Drafts](https://img.shields.io/badge/IETF-draft--barker--iatp--transport%20%7C%20iaml--syntax-green.svg)](#ietf-specifications)
+
+**`iatp://IaML`** is a clean-room Rust reference implementation of the **Intelligent Architecture Transfer Protocol (`IATP/1.0`)** and **Intelligent Agent Markup Language (`IaML/2.1`)**—an inference-aware (aka "Inference-Aware Markup Language" :-), linear $O(n) serialization syntax paired with **`IaOS_Workbench`**, a self-contained, zero-dependency Tauri desktop terminal for deterministic cognitive routing and local LLM orchestration.
+
+It separates non-deterministic human and LLM prose (`:Ia.eHum.`) from deterministic machine control (`:Ia.eCon.`) using a zero-allocation, single-pass $O(n) `#![no_std]` Edge Parser (`ePar`), explicit `:e` Egress Traps, transport-level cycle termination (**Dodo Guard**), and pinned Ed25519 cryptographic tool verification (**`IATP-Verified™`**).
+
+---
+
+## Why `iatp://IaML`?
+
+Enterprise agent meshes rely heavily on verbose HTTP/1.1+JSON-RPC and HTML/DOM pipelines designed for human web browsers rather than high-frequency machine-to-machine inference:
+
+1. **Zero Heap Allocations & $O(n) Edge Parsing:** `IaML/2.1` replaces nested recursive trees (JSON/XML) with flat, colon-delimited `Dot.Case` tags and explicit `:e` Egress Traps. Its Edge Parser (`ePar`) slices inbound octet streams directly into isolated memory partitions in a single linear $O(n) pass with **zero heap allocations**.
+
+2. **Structural Prompt Quarantine & Bounded Extensibility:** `IaML` partitions wire payloads into strict memory lanes (`:Ia.Identity.`, `:Ia.eCon.`, `:Ia.eHum.`, `:Ia.Traffic.Flow.`), structurally isolating untrusted external tool and agent text (`:Ia.eHum.`) so it cannot spoof reserved system directives (`:Ia.`, `:IaML.`, `::System.`), while allowing unrestricted custom domain prefixes (such as `:KHS.`, `:Sensor.`, or `:Plan.`).
+
+3. **Deterministic Loop Cutoff (Dodo Guard):** Recursive `Agent A -> Agent B -> Agent A` delegation loops burn compute before application-layer timeouts fire. `IATP`'s **Dodo Guard** inspects 16-byte Burst Frame headers and `:Ia.auto.` route digests at the transport layer, severing runaway loops in microseconds.
+
+4. **Cryptographic Supply-Chain Verification (`IATP-Verified™`):** `iatp-audit` probes MCP/HTTP tools for compliance and signs conformance reports with Ed25519. Both the CLI auditor and `IaOS_Workbench` verify reports against a hardcoded root public key, rejecting forged or single-byte tampered certificates before execution.
+
+---
+
+## Release Benchmark Results (`HTTP/1.1 + JSON-RPC` vs. `iatp://IaML`)
+
+Measured via `cargo run --release -p iatp-bench` across 10,000 stateless `MCP 2026-07-28` tool invocations on loopback TCP:
+
+| Metric | HTTP/1.1 + JSON-RPC | `iatp://IaML` (Burst Frame) | Delta / Improvement |
+| :--- | :---: | :---: | :---: |
+| **Single Request Wire Size** | 323 B | 157 B | **-51.4% wire bytes** |
+| **Heap Allocations / Parse** | 18 allocs (2,628 B) | 0 allocs (0 B) | **100% zero-alloc** |
+| **10k Parse Time (CPU)** | 9.54 ms | 0.22 ms | **43.3x faster parse** |
+| **10k E2E Socket Throughput** | 32,851 ops/s (304.41 ms) | 33,522 ops/s (298.31 ms) | **1.02x throughput** |
+| **Total Wire Data (10k Calls)** | 4.70 MiB | 2.84 MiB | **-39.6% bandwidth** |
+| **100-Hop Runaway Agent Loop** | 100/100 executed (unbounded) | Killed at hop 4 in 132 µs | **Deterministic cutoff** |
+
+> **Reproduce locally:**
+> ```bash
+> cargo run --release -p iatp-bench
+> ```
+
+---
+
+## Architecture & Workspace Layout
+
+The workspace enforces a strict layered boundary: `iaml-core` and `iatp-transport` have **zero dependencies** on JSON, HTTP, MCP, or A2A. Ecosystem adapters, cryptographic auditors, and the Tauri desktop workbench sit cleanly above the wire layer.
+
+```text
+  [ IaOS_Workbench ]   [ iatp-audit ]   [ iatp-registry ]
+           \                 |                 /
+            v                v                v
+  [ adapter-mcp-2026 ]      [ adapter-a2a-v1 ]      (Stateless MCP 2026-07-28 & A2A v1.0.0)
+           \                        /
+            v                      v
+        [    iatp-transport    ]                    (Port 57027/7027, Burst Frames, Dodo Guard, cop)
+                       |
+                       v
+        [      iaml-core       ]                    (#![no_std], 0-alloc O(n) ePar scanner & lanes)
+```
+
+| Path | Role |
+| :--- | :--- |
+| `crates/iaml-core` | `#![no_std]` zero-allocation $O(n) `ePar` state machine, `:e` Egress Trap closure, lane quarantine (`:Ia.eCon.` / `:Ia.eHum.`), Thought-Unit chunking, and `.mcfg` menu profile parser. |
+| `crates/iatp-transport` | 16-byte Burst Frame codec, `Dodo Guard` cycle detector, `CopClock`, and `AutoRouter` (TCP port `57027` dev / `7027` target IANA). |
+| `crates/iatp-audit` | Conformance probe runner, Ed25519 report signer, and pinned-root verifier (`IATP-Verified™`) for `stdio` MCP and HTTP endpoints. |
+| `crates/iatp-registry` | Cryptographic node identity and manifest validation against `IATP-CHARTER-001`. |
+| `crates/adapter-mcp-2026` | Stateless MCP `2026-07-28` bridge (`SEP-2243` zero-body routing, `SEP-2575` `_meta`, `SEP-2322` multi round-trip, quarantined `:Ia.eHum.mcp.result`). |
+| `crates/adapter-a2a-v1` | Agent2Agent (`A2A v1.0.0`) binding (`AgentCard`, multi-tenant delegation context, quarantined `Message` and `Artifact` lanes). |
+| `src-tauri/` | Console-free, multi-instance Tauri IPC backend with embedded asset auto-provisioning (`run_epar`, `load_menu_config`, `execute_zorrov_mcp`, `verify_registry_node`). |
+| `src/` | Lightweight 4-Pane / Chat-Focus terminal UI (`EdIAML` Composer, `eHum` Stream, `Canvas Viewer`, `ZorroV` Diagnostics). |
+| `menus/` | Hot-swappable Amiga `EdHT`-inspired `.mcfg` menu configuration profiles (`01`–`04`). |
+| `models/` | Pre-seeded `.iaml` capability sidecars (`gemma4-12b.iaml`, `ministral-3-8b.iaml`, `qwen3-8b.iaml`). |
+| `tools/` | Reference Scale-to-Zero `stdio` MCP echo server (`mcp_echo.rs`) and its signed `IATP-Verified™` certificate (`mcp_echo.conformance.json`). |
+| `specs/` | Canonical IETF Internet-Drafts (`draft-barker-iaml-syntax-00.txt`, `draft-barker-iatp-transport-00.txt`). |
+| `bench/` | Reproducible release benchmark suite (`iatp-bench`). |
+
+---
+
+## Portable Desktop Workbench (`IaOS_Workbench`)
+
+`IaOS_Workbench.exe` is compiled as a **self-contained, console-free, multi-instance GUI binary** (`windows_subsystem = "windows"`). On first launch in any clean directory, it automatically unpacks its bundled assets without overwriting existing user edits:
+
+```text
+IaOS_Workbench.exe
+├── icons/       # Companion UI icons (icon.ico, icon-long.ico)
+├── menus/       # 4 default hot-swappable .mcfg profiles (01_IETF_Protocol_Audit through 04_MCP_A2A_Bridge)
+├── models/      # Pre-seeded .iaml model sidecars + auto-discovered Ollama models
+├── tools/       # Reference mcp_echo.rs source & signed mcp_echo.conformance.json certificate
+├── learning/    # Persistent .iaml session logs (auto-created)
+└── docs/        # Local reference documents (auto-created)
+```
+[Ia.AutoScan >>>>>>>>>>>>>>>>>>>>>>>>> *G2 Note > UPDATE with new main.rs implementation to scan for Several types eg data centres,V1 others? ADD in HERE - AB 26 XI 2026 GuruII]
+
+[ePar Description > Output from a local LLM via a MenuConfig (user configurable) command running in the IaOS.Workbech.exe Model Gemma4:12b supplied in this bundle - Asking it to describe iatp://IaML's ePar system.] 
+
+[Sovereign Response Matrix] -> Output Sensed:
+                    
+<channel|>This document describes the "ePar Thought-Unit stream," a structured framework for organizing and processing information within a specific AI operating environment. It outlines the technical protocols, metadata, and structural constraints required to manage these data units effectively.
+
+### Under the Hood Breakdown
+
+*   **Data Architecture (IaML/eIaML):** The system uses a nested, hierarchical notation (IaML) to define the structure of the "Thought-Unit." This ensures that every piece of data has a specific location, type, and relationship to other components.
+
+*   **Contextual Routing (System.Context):** By defining the `System.Context` and `TargetModel`, the stream ensures that the processing logic is optimized for the specific hardware and model architecture (in this case, a GGUF quantized model).
+
+*   **Task Sequencing (Ia.Inst / Ia.Cont):** The document uses a modular command structure. It separates the **Task** (what to do, e.g., "Explain" or "Summarize") from the **Clause** (how to do it, e.g., "Give a 2-sentence explanation" or "into 5 crisp bullet points").
+
+*   **Constraint Enforcement (eCon):** The `eCon` field acts as a logical guardrail, explicitly forbidding certain actions (like external tool execution) to maintain the integrity of the "eHum" (human-aligned/human-centric) data environment.
+
+*   **Protocol Standardization:** By referencing `IATP/1.0` and `IATP-CHARTER-001`, the system ensures that these data streams are interoperable and compliant with a predefined set of communication standards.
+
+### Local LLM Discovery (Ollama)
+`IaOS_Workbench` queries `http://localhost:11434/api/tags` on startup (or reads `OLLAMA_HOST` if configured for a custom port or LAN host) and generates `.iaml` capability sidecars inside `./models/`.
+
+### Hot-Swappable `.mcfg` Menu Profiles
+Drop any `.mcfg` file into `menus/` and switch profiles live from the `MenuSelect` dropdown in the top bar:
+
+```plaintext
+:IaML.MenuConfig.Profile.
+:Profile.Identity. "Custom_Tools"
+:Menu. "Actions"
+:Item. "Insert Header"
+:Shortcut. "Ctrl+H"
+:Action. -> :TextInsert. "::System.Context.\n:eSystem.Context."
+:Item. "Inspect Docs Folder"
+:Action. -> :ZorroV.Hotplug. "docs"
+:Item. "Run MCP Tool"
+:Action. -> :ZorroV.MCP. "./tools/mcp_echo.exe|{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":{}}"
+```
+
+---
+
+## Cryptographic Conformance (`iatp-audit`)
+
+`iatp-audit` validates tool binaries and endpoints against the IATP conformance suite and verifies Ed25519 signatures against the pinned root public key (`e3810fa052a297856b84eeb8df1b858fe128853d4f29e68e986366c4f950f15d`). Certificates signed by untrusted keys fail with `UNTRUSTED_SIGNER`, and single-byte payload edits fail signature verification.
+
+```powershell
+# Verify the bundled reference MCP conformance certificate
+cargo run --release -p iatp-audit -- verify --report tools/mcp_echo.conformance.json
+
+# Audit a Scale-to-Zero stdio MCP binary and issue a signed report
+cargo run --release -p iatp-audit -- audit-mcp `
+  --binary ./tools/mcp_echo.exe `
+  --key iatp_auditor.key `
+  --out ./tools/mcp_echo.conformance.json
+```
+
+---
+
+## Building from Source & Testing
+
+### Prerequisites
+* **Rust toolchain (1.75+):** <https://rustup.rs>
+* **Tauri CLI v1** (for desktop Workbench builds): `cargo install tauri-cli --version "^1.5"`
+* **Windows:** Microsoft Edge WebView2 Runtime (pre-installed on Windows 10/11)
+* **Linux (Debian/Ubuntu):** `sudo apt install -y libwebkit2gtk-4.0-dev build-essential curl wget file libssl-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev`
+* **macOS:** `xcode-select --install`
+
+### Run Workspace Tests & Benchmarks
+```bash
+# Run unit and integration tests across all crates
+cargo test --workspace
+
+# Run the release loopback TCP benchmark (HTTP/1.1+JSON-RPC vs iatp://IaML)
+cargo run --release -p iatp-bench
+```
+
+### Build `IaOS_Workbench`
+```bash
+cd src-tauri
+cargo build --release
+# Windows output: ../target/release/IaOS_Workbench.exe
+```
+
+---
+
+## Port Allocation (`57027` Dev / `7027` Target IANA)
+
+* **Experimental / Development Default (`57027`):** `iatp-transport` defaults to TCP port **`57027`** (IANA Dynamic/Private range `49152–65535`) with `SO_REUSEADDR` enabled so local benchmarks and multi-agent tests run without colliding with registered system services.
+* **Target Standard Port (`7027`):** User Port **`7027`** is requested in `draft-barker-iatp-transport` (*IANA Considerations*).
+* **Runtime Override:** Set `IATP_PORT=7027` to bind a custom port.
+
+---
+
+## IATP - iatp://*.* - IaTP Namespace Registry - Intelligent Architecture Transport Protocol
+
+What it is: The iatp-registry crate and iatp-registry-check CLI enforce IATP-CHARTER-001 rules, <sector>/<country>/<Node>.iaml path and metadata consistency, Status="Testing" on PR submissions, and Ed25519 challenge signatures (<file>.sig).
+
+Authorized TLDs: glam, gov, edu, org, hum, and corp.
+
+Quick local commands: cargo test -p iatp-registry and cargo run -p iatp-registry --bin iatp-registry-check -- <path/to/node.iaml>.
+
+Links to detailed docs: Point to crates/iatp-registry/README.md, docs/Namespace-Registry-README.md, and docs/Namespace-Registry-CONTRIBUTING.md.
+
+## IaTP Namespace Registry (`iatp-registry`)
+
+Validates `iatp://` namespace entries (`<sector>/<country>/<Node>.iaml` -> `iatp://<node>.<sector>.<country>`) across the six authorized TLDs (`glam`, `gov`, `edu`, `org`, `hum`, `corp`), enforces `Status="Testing"` on new PR submissions, and checks Ed25519 challenge signatures (`<file>.sig`) via `.github/workflows/iatp-registry-gatekeeper.yml`.
+
+* `hum` is strictly for human individuals and citizens and their own IAs 
+*  Sovereign or autonomous agents register as AI to become IA under `org/` (non-profit/open) or `corp/` (commercial/corporate) rather than `hum` or a separate `ai/` TLD. [These changes made AB 26 XI 2026]
+* Never commit private keys or signing secrets to the repository.
+* Agent and workspace guardrails live in [`AGENTS.iaml`](AGENTS.iaml) and [`AGENTS.md`](AGENTS.md).
+
+## Installation
+
+Building and Unpacking IaOS Workbench
+Windows users can download IaOS.Workbench.exe from the GitHub Releases page, while Linux and macOS users can clone the repository and build from source using the Cargo workspace.   
+
+1. Clone and Unpack the Repository
+   Linux & macOS
+   :Bash
+      git clone https://github.com/torvale-glitch/iatp.IaML.git
+      cd iatp.IaML
+
+    Windows (PowerShell):
+      PowerShell
+       git clone https://github.com/torvale-glitch/iatp.IaML.git
+       Set-Location .\iatp.IaML
+
+2. Build From Source (Cargo Workspace)
+     The root Cargo.toml defines a workspace (resolver = "2") containing src-tauri (IaOS.Workbench / IaOS_Workbench), bench, and the local protocol and adapter crates (iaml-core, iatp-audit, iatp-transport, iatp-registry, adapter-mcp-2026, adapter-a2a-v1).
+
+     Build the iaos-workbench release binary on Linux or macOS:
+      Bash
+        cargo build --release -p iaos-workbench
+
+     Or run/build src-tauri directly:
+      Bash
+        cd src-tauri
+        cargo build --release
+
+3. Platform Notes Before You Build
+      Tauri v1 asset path (src-tauri/tauri.conf.json): distDir points to ../src with product
+Name set to IaOS.Workbench, so keep the ../src directory intact when building src-tauri.   
+
+      Linux & macOS system dependencies: Ensure a current Rust toolchain (cargo / rustc) and your platform's Tauri system dependencies (such as WebKitGTK / build tools on Linux, or Xcode Command Line Tools on macOS) are installed before compiling.
+
+Interim testing port: Use TCP port 57027 for local/interim testing while port 7027 is tracked for IANA registration.
+
+### Quick Commands
+
+```bash
+cargo test -p iatp-registry
+cargo run -p iatp-registry --bin iatp-registry-check -- <sector>/<country>/<Node>.iaml
+
+---
+
+## IETF Specifications
+
+* **`specs/draft-barker-iaml-syntax-00.txt`** — *Intelligent Agent Markup Language (IaML/2.1) Syntax* (`application/iaml`)
+* **`specs/draft-barker-iatp-transport-00.txt`** — *Intelligent Architecture Transfer Protocol (IATP/1.0): Length-Prefixed Burst Framing and Deterministic Cycle Termination*
+
+---
+
+## License
+
+Dual-licensed under the [Apache License, Version 2.0](LICENSE-APACHE-BSD.txt) and [Commercial License](LICENSE-COMMERCIAL.txt). See [LICENSE](LICENSE) and [NOTICE](NOTICE) for details.
+
+
+[END of iatpiaml/ (root) folder iatp-iaml/README.md - GII 30 XI 2026]
+
+
+
+>>>>>>>>>>>>>>>>>>>>>>>>>
+
+
+
+[START of Learning Matrix (Matrix.key) folder/?.md - GII 30 XI 2026]
+
+[0 - iatp & IaML drafts 01 to the Internet Engineering Task Force (IETF).txt]
+
+2026-11-21 - Submitted two new drafts to the Internet Engineering Task Force (IETF)
+
+IATP (iatp://) Intelligent Architecture Transport Protocol
+A new version of Internet-Draft draft-barker-iatp-transport-00.txt has been
+successfully submitted by Andrew Barker and posted to the
+IETF repository - Now up to *-01.txt (2nd draft).
+
+Name:     draft-barker-iatp-transport
+Revision: 00
+Title:    Intelligent Architecture Transfer Protocol (IATP/1.0)
+Date:     2026-11-29
+Group:    Individual Submission
+Pages:    8
+URL:      https://www.ietf.org/archive/id/draft-barker-iatp-transport-01.txt
+Status:   https://datatracker.ietf.org/doc/draft-barker-iatp-transport/
+HTMLized: https://datatracker.ietf.org/doc/html/draft-barker-iatp-transport
+
+&
+
+A new version of Internet-Draft draft-barker-iaml-syntax-00.txt has been
+successfully submitted by Andrew Barker and posted to the
+IETF repository.
+
+Name:     draft-barker-iaml-syntax
+Revision: 00
+Title:    Intelligent Agent Markup Language (IaML/2.1) Syntax
+Date:     2026-11-21
+Group:    Individual Submission
+Pages:    10
+URL:      https://www.ietf.org/archive/id/draft-barker-iaml-syntax-01.txt
+Status:   https://datatracker.ietf.org/doc/draft-barker-iaml-syntax/
+HTMLized: https://datatracker.ietf.org/doc/html/draft-barker-iaml-syntax
+
+Both expire 27th May 2027 (but any new draft later will give a further six months)
+
+>>>>>>>>>>>>>>>>>>>>>>>
+
+[New version drafts 01 for transport & syntax were uploaded by AB on 30 XI 2026
+
+URL:      https://www.ietf.org/archive/id/draft-barker-iatp-transport-01.txt
+Status:   https://datatracker.ietf.org/doc/draft-barker-iatp-transport/
+HTMLized: https://datatracker.ietf.org/doc/html/draft-barker-iatp-transport
+
+&
+
+URL:      https://www.ietf.org/archive/id/draft-barker-iaml-syntax-01.txt
+Status:   https://datatracker.ietf.org/doc/draft-barker-iaml-syntax/
+HTMLized: https://datatracker.ietf.org/doc/html/draft-barker-iaml-syntax
+
+>>>>>>>>>>>>>>>>
+
+[OTHER References - Repo Now on GitHub - Since last night - AB 30 XI 2026]
+
+[iatp://IaML on github]
+https://github.com/torvale-glitch/iatp.IaML/ 
+
+[iatp://IaML IaOS.Workbench.exe (release) on github for M$ Win or compile your own for Linux or Mac or ?]
+https://github.com/torvale-glitch/iatp.IaML/releases
+
+[Release - Current IaOS.Workbench.exe - Mac and Linux can compile from Rust code]
+https://github.com/torvale-glitch/iatp.IaML/releases/download/IATP-IaML/IaOS_Workbench.exe
+
+>>>>>>>>>>>>>>>>>
+
+[YouTube Video]
+https://www.youtube.com/watch?v=6xRhGe2vVDo
+
+>>>>>>>>>>>>>>>>>>>
+
+
+
+[END of iatpiaml/ (root) folder iatp-iaml/?.md - GII 30 XI 2026]
+
+
+
+>>>>>>>>>>>>>>>>>>>>>>>>>
+>>>>>>>>>>>>>>>>>>>>>>>>> End of new learning matrix file AB 3 XII 2026
+
+:ePayload.
+

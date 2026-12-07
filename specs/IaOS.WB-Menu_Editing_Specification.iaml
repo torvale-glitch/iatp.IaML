@@ -1,0 +1,156 @@
+::IaML.Spec.Document.
+  :Spec.Head.
+    :Doc.ID. "SPEC-MCFG-AI-001"
+    :Title. "IaML MenuConfig (.mcfg) AI Navigation, Comprehension & Editing Specification"
+    :Target. "IaOS Workbench (.mcfg profiles, load_menu_config, renderMenus, dispatchMenuAction)"
+    :Audience. "AI Agents, LLM Training/Context Ingestion, Automated & Assisted MCFG Editors"
+    :Safety.Rule. "Never auto-execute model prompts from audit or document templates unless explicitly instructed; stage complete IaML documents via :TextInsert. for human review in the Composer Matrix."
+  :eSpec.Head.
+
+  :Spec.Index.
+    :Nav.Section. Id="SEC_OVERVIEW" Title="1. System Overview & Two-Pass Pipeline"
+    :Nav.Section. Id="SEC_SYNTAX" Title="2. Core Syntax, Quotes, Escapes & Comments"
+    :Nav.Section. Id="SEC_ELEMENTS" Title="3. Structural Elements (:IaML.MenuConfig.Profile., :Menu., :Item., :SubItem.)"
+    :Nav.Section. Id="SEC_MODIFIERS" Title="4. Modifiers (:Shortcut. and :Action. ->)"
+    :Nav.Section. Id="SEC_ACTIONS" Title="5. Action Verbs & Native Helpers Reference"
+    :Nav.Section. Id="SEC_TEMPLATES" Title="6. Template Placeholders & Complete IaML Envelopes"
+    :Nav.Section. Id="SEC_EDITING_RULES" Title="7. AI Editing Rules, Pitfalls & Verification Checklist"
+  :eSpec.Index.
+
+  :Spec.Section. Id="SEC_OVERVIEW" Title="1. System Overview & Two-Pass Pipeline"
+    :Summary.
+      `.mcfg` files in `<workspace_root>/menus/` define hot-swappable menus, sub-menus, keyboard shortcut hints, and actions for the IaOS Workbench.
+    :Pipeline.
+      1. File Load: `load_menu_config(filename)` reads `<root>/menus/<filename>` after Dodo Guard path checks (`..`, `/`, `\` rejected).
+      2. Pass 1 (`McfgScanner`): Parses `:Profile.Identity.`, `:Menu.` groups, and `:Item.` entries (labels, shortcuts, action_type, action_value) into `Vec<MCFGMenu>`.
+      3. Pass 2 (Line Scanner): Re-scans lines to match `:Menu.` and `:Item.` contexts and populates `MCFGItem.sub_items` (`Vec<MCFGSubItem>`) from `:SubItem.`, `:Shortcut.`, and `:Action. ->` lines.
+      4. Frontend Tree & Render: `buildMenuTree` splits `:Menu.` names on `>` for nested menu groups; `renderSubMenuBranch` renders items and flyout sub-menus (`sub_items.length > 0`).
+      5. Action Dispatch: `dispatchMenuAction(type, value)` normalizes action verbs (stripping leading/trailing `:` and trailing `.`) and executes the target behavior.
+  :eSpec.Section.
+
+  :Spec.Section. Id="SEC_SYNTAX" Title="2. Core Syntax, Quotes, Escapes & Comments"
+    :Rules.
+      - Comments and blank lines: Lines whose trimmed form is empty or starts with `#` are skipped during line parsing.
+      - Indentation: Indentation improves readability for nested `:SubItem.` blocks and action lines, but line scanning trims leading/trailing whitespace on each line.
+      - Quotes: Strings typically use double quotes `"..."` or single quotes `'...'`. Surrounding quotes are stripped by `unquote_mcfg_arg` and `.trim_matches('"')`.
+      - Escapes inside strings: Use `\n` for newlines and `\t` for tabs inside quoted action strings rather than raw unescaped line breaks that could break single-line action parsing. Avoid unescaped internal `"` that could truncate quoted arguments.
+      - Separators: An `:Item.` with an empty label, `action_value === "spacer"`, or a label of 3+ dashes/lines (`---`, `───`, `═══`) renders as a menu divider (`.mcfg-sep`).
+  :eSpec.Section.
+
+  :Spec.Section. Id="SEC_ELEMENTS" Title="3. Structural Elements (:IaML.MenuConfig.Profile., :Menu., :Item., :SubItem.)"
+    :Element. Name=":IaML.MenuConfig.Profile." Role="Document root marker"
+      Syntax: `:IaML.MenuConfig.Profile.`
+      Usage: Place at top of a `.mcfg` profile file.
+    :eElement.
+
+    :Element. Name=":Profile.Identity." Role="Profile identifier metadata"
+      Syntax: `:Profile.Identity. "<profile_name>"`
+      Usage: Declares the profile name immediately after the header.
+    :eElement.
+
+    :Element. Name=":Menu." Role="Menu container (supports '>' hierarchy)"
+      Syntax: `:Menu. "<menu_label_or_path>"`
+      Usage: Starts a top-level menu in `#mcfg-runtime-menus`. Use `>` to nest sub-menus by path (e.g., `:Menu. "Guides > Manuals"`).
+    :eElement.
+
+    :Element. Name=":Item." Role="Menu entry or flyout sub-menu parent"
+      Syntax: `:Item. "<item_label>"`
+      Usage: Adds an item to the active `:Menu.`. If followed by `:SubItem.` lines, renders as a sub-menu trigger (`▸`) with `.mcfg-sub-trigger` styling. Keep parent `:Item.` free of accidental `:Action. ->` when acting purely as a sub-menu trigger.
+    :eElement.
+
+    :Element. Name=":SubItem." Role="Flyout child item under parent :Item."
+      Syntax: `  :SubItem. "<subitem_label>"`
+      Usage: Appends an `MCFGSubItem` to the most recent `:Item.` in the active `:Menu.`. May have its own `:Shortcut.` and `:Action. ->`.
+    :eElement.
+  :eSpec.Section.
+
+  :Spec.Section. Id="SEC_MODIFIERS" Title="4. Modifiers (:Shortcut. and :Action. ->)"
+    :Modifier. Name=":Shortcut." Role="Right-aligned shortcut display label"
+      Syntax: `:Shortcut. "<key_hint>"`
+      Usage: Optional modifier under `:Item.` or `:SubItem.` (e.g., `"Ctrl+O"`, `"Ctrl+Shift+S"`). Displays a hint label in the UI.
+    :eModifier.
+
+    :Modifier. Name=":Action. ->" Role="Binds command, template, guide, shell, or ZorroV action"
+      Syntax: `:Action. -> :<VerbOrHelper>. [ "<payload>" ]`
+      Usage: Optional under `:Item.` or `:SubItem.`. Verb names are normalized by removing leading/trailing `:` and trailing `.`. Payload strings undergo `\n` and `\t` normalization.
+    :eModifier.
+  :eSpec.Section.
+
+  :Spec.Section. Id="SEC_ACTIONS" Title="5. Action Verbs & Native Helpers Reference"
+    :Action. Verb=":TextInsert." Dispatch="Composer Matrix insertion (no auto-send)"
+      Payload: Template string with `\n`, `\t`, and placeholders.
+      Behavior: Inserts/expands text into `#editor-input` so the user can review or add context before sending. Preferred for audit, lint, and document templates.
+    :eAction.
+
+    :Action. Verb=":RunPrompt." Dispatch="Composer Matrix expansion + immediate executeInput()"
+      Payload: Prompt or `.iaml` document string.
+      Behavior: Expands template and immediately dispatches to the model stream. Use with caution; prefer `:TextInsert.` for safe staging.
+    :eAction.
+
+    :Action. Verb=":loadEditorFileNative()." Dispatch="Native open file picker into Composer Matrix"
+      Payload: Optional directory/path string (e.g., `"menus"`).
+    :eAction.
+
+    :Action. Verb=":saveEditorFileNative(false)." Dispatch="Native save to active path or Save dialog"
+      Payload: Optional suggested directory/path string.
+    :eAction.
+
+    :Action. Verb=":saveAsEditorFileNative(true)." Dispatch="Native Save As dialog"
+      Payload: Optional suggested directory/path string.
+    :eAction.
+
+    :Action. Verb=":Guide.Open." Dispatch="Opens/focuses IaMLGuide viewer window"
+      Payload: `"<file.guide>"` or `"<file.guide>#<NodeId>"` or `"<file.guide>|<NodeId>"`.
+    :eAction.
+
+    :Action. Verb=":System.Shell." Dispatch="Runs shell command in workspace root"
+      Payload: Shell command string; output/errors go to Canvas Viewer.
+    :eAction.
+
+    :Action. Verb=":ZorroV.Hotplug." Dispatch="Inspects directory or runs stdio JSON-RPC on binary"
+      Payload: `"<rel_path>"` or `"<binary_path>|<json_rpc_payload>"`.
+    :eAction.
+
+    :Action. Verb=":ZorroV.MCP." Dispatch="Runs MCP stdio binary with JSON-RPC line"
+      Payload: `"<binary_path>|<json_rpc_line>"`.
+    :eAction.
+
+    :Action. Verb=":SubMenu.Dynamic." Dispatch="Calls Tauri list command and renders buttons in Canvas Viewer"
+      Payload: `"<invoke_command>|:<ActionVerb>."` (default `"list_iaml_guides|:Guide.Open."`).
+    :eAction.
+
+    :Action. Verb=":AiOS.ModelSwap." Dispatch="Updates #model-selector and logs to Human Stream"
+      Payload: Model name string.
+    :eAction.
+  :eSpec.Section.
+
+  :Spec.Section. Id="SEC_TEMPLATES" Title="6. Template Placeholders & Complete IaML Envelopes"
+    :Placeholders.
+      - `{{Cursor:Selection}}`: Substitutes selected text from `#editor-input` and places cursor immediately after it.
+      - `{{SELECTION}}`: Substitutes selected text from `#editor-input`.
+      - `{{ACTIVE_MODEL}}`: Substitutes active model from `#model-selector` (fallback `"local-llm"`).
+    :ePlaceholders.
+
+    :Recommended.Pattern. Name="Safe IaML Audit / Document Staging via :TextInsert."
+      :Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    :Title. 'MCFG Syntax & Escaping Audit'\n    :TargetModel. '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.eHum.\n      {{Cursor:Selection}}\n    :eIa.eHum.\n    :Ia.Inst.\n      Audit the .mcfg content in :Ia.eHum. for escaping, quoting, sub-menu structure, and action verbs.\n    :eIa.Inst.\n  :eIa.Doc.Body.\n:eSystem.Context."
+    :eRecommended.Pattern.
+  :eSpec.Section.
+
+  :Spec.Section. Id="SEC_EDITING_RULES" Title="7. AI Editing Rules, Pitfalls & Verification Checklist"
+    :AI.Editing.Rules.
+      1. Preserve existing menu structure, working actions, and profile identity unless asked to refactor them.
+      2. When adding or fixing an audit, review, or document generator item, emit `:TextInsert.` wrapping a complete `::System.Context. ... :eSystem.Context.` document rather than `:RunPrompt.`.
+      3. Keep `:SubItem.` entries nested cleanly beneath their parent `:Item.`, each with its own `:Shortcut.` (optional) and `:Action. ->`.
+      4. Use `\n` inside quoted strings for multi-line templates; never leave raw unescaped line breaks inside a quoted `:Action. ->` string.
+      5. Avoid unescaped double quotes inside double-quoted strings; use single quotes inside or escape carefully.
+    :eAI.Editing.Rules.
+
+    :Verification.Checklist.
+      - [ ] File starts with `:IaML.MenuConfig.Profile.` and `:Profile.Identity. "..."`.
+      - [ ] Every `:Menu.` and `:Item.` label is properly quoted and non-empty (unless intentionally a separator).
+      - [ ] Every `:SubItem.` appears under a valid parent `:Item.` within an active `:Menu.`.
+      - [ ] Every `:Action. ->` uses a valid verb/helper and escapes newlines as `\n`.
+      - [ ] Model-bound audit/document items use `:TextInsert.` and produce a complete `.iaml` document.
+    :eVerification.Checklist.
+  :eSpec.Section.
+:eIaML.Spec.Document.

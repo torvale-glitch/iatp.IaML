@@ -1,0 +1,1589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IaOS Workbench - EdIAML Terminal</title>
+    <style>
+        * {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            box-sizing: border-box;
+        }
+        html, body {
+            height: 100%;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+            background-color: #050505;
+            color: #00a2ff;
+            overflow: hidden;
+            user-select: text;
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0d0d0d; }
+        ::-webkit-scrollbar-thumb { background: #112244; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #00a2ff; }
+
+        #top-menu-bar {
+            height: 40px;
+            border-bottom: 1px solid #27272a;
+            background: #070707;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 14px;
+            font-size: 12px;
+            flex-shrink: 0;
+            user-select: none;
+            position: relative;
+            z-index: 1000;
+            overflow: visible;
+        }
+
+        #mcfg-runtime-menus {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding-left: 10px;
+            border-left: 1px solid #27272a;
+            position: relative;
+            z-index: 1001;
+            overflow: visible;
+        }
+
+        .mcfg-top-wrap {
+            position: relative;
+            display: inline-block;
+        }
+
+        .mcfg-top-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: #d4d4d8;
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .mcfg-top-btn:hover,
+        .mcfg-top-btn.open {
+            background: #141a24;
+            color: #38bdf8;
+            border-color: #273549;
+        }
+
+        ul.mcfg-submenu {
+            display: none;
+            position: absolute;
+            left: 0;
+            top: 100%;
+            min-width: 260px;
+            width: max-content;
+            max-height: none;
+            overflow: visible;
+            background: #11151c;
+            border: 1px solid #3f3f46;
+            border-radius: 5px;
+            padding: 4px 0;
+            margin: 2px 0 0 0;
+            list-style: none;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75);
+            z-index: 9999;
+        }
+        ul.mcfg-submenu.open,
+        li.mcfg-sub-item:hover > ul.mcfg-submenu.sub-open {
+            display: block;
+        }
+        ul.mcfg-submenu ul.mcfg-submenu {
+            left: 100%;
+            top: 0;
+            margin-top: 0;
+        }
+
+        .mcfg-menu-btn {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: #e4e4e7;
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 12px;
+            padding: 6px 12px;
+            text-align: left;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .mcfg-menu-btn:hover {
+            background: #00a2ff;
+            color: #000000;
+            font-weight: 700;
+        }
+        .mcfg-sub-trigger {
+            color: #fbbf24;
+        }
+        .mcfg-sep,
+        ul.mcfg-submenu li.mcfg-sep {
+            display: block;
+            list-style: none;
+            width: auto;
+            height: 0;
+            border: none;
+            border-top: 1px solid var(--border, #3f3f46);
+            margin: 5px 8px;
+            padding: 0;
+            pointer-events: none;
+        }
+
+        #split-container {
+            flex: none;
+            height: calc(100vh - 40px);
+            min-height: calc(100vh - 40px);
+            width: 100%;
+            display: flex;
+            flex-direction: row;
+            overflow: hidden;
+            padding: 4px;
+            gap: 4px;
+            background: #000000;
+            position: relative;
+            z-index: 1;
+        }
+
+        #left-col, #right-col {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            min-width: 0;
+            min-height: 0;
+        }
+
+        .pane {
+            background: #0d0d0d;
+            border: 1px solid #101e36;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            min-height: 0;
+            min-width: 0;
+            margin: 2px;
+            position: relative;
+        }
+
+        .pane-header {
+            height: 36px;
+            border-bottom: 1px solid #27272a;
+            background: #121212;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 12px;
+            flex-shrink: 0;
+            gap: 8px;
+        }
+
+        .toolbar-row {
+            height: 32px;
+            border-bottom: 1px solid #18181b;
+            background: #000000;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 8px;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .toolbar-btn {
+            background: #111111;
+            border: 1px solid #333333;
+            padding: 3px 9px;
+            font-size: 11px;
+            font-weight: 700;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.15s;
+            color: #bbbbbb;
+            user-select: none;
+            font-family: Consolas, "Courier New", monospace;
+        }
+        .toolbar-btn:hover {
+            background: #00a2ff;
+            color: #000000;
+            border-color: #00a2ff;
+        }
+        .stop-btn {
+            background: #2a0d12;
+            border: 1px solid #ef4444;
+            color: #fca5a5;
+        }
+        .stop-btn:hover:not(:disabled) {
+            background: #ef4444;
+            color: #ffffff;
+        }
+        .stop-btn:disabled {
+            opacity: 0.4;
+            cursor: default;
+        }
+
+        .splitter-v, .splitter-h {
+            background: #111111;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            z-index: 10;
+        }
+        .splitter-v { width: 8px; cursor: col-resize; }
+        .splitter-h { height: 8px; cursor: row-resize; }
+        .splitter-v:hover, .splitter-h:hover { background: #00a2ff; }
+
+        :root {
+            --color-editor-bg: #030303;
+            --color-editor-text: #f8fafc;
+            --color-hl-sys: #00a2ff;
+            --color-hl-tag: #f59e0b;
+            --color-hl-string: #fde047;
+            --color-hl-key: #38bdf8;
+            --color-hl-bracket: #fb923c;
+        }
+
+        .editor-wrap {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 8px;
+            background: #000000;
+            min-height: 0;
+        }
+
+        #editor-input {
+            flex: 1;
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+            box-sizing: border-box;
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 13px;
+            line-height: 20px;
+            padding: 10px 12px 32px 12px;
+            margin: 0;
+            background: var(--color-editor-bg);
+            color: var(--color-editor-text);
+            caret-color: #00a2ff;
+            border: 1px solid #1a1a2e;
+            border-radius: 4px;
+            resize: none;
+            outline: none;
+            white-space: pre-wrap;
+            overflow-wrap: break-word;
+            tab-size: 4;
+        }
+
+        .scroll-pane-body {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: auto;
+            padding: 10px 12px;
+            font-size: 12px;
+            line-height: 1.55;
+            background: #000000;
+            font-family: Consolas, "Courier New", monospace;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            min-height: 0;
+        }
+
+        select.wb-select {
+            background: #09090b;
+            color: #fbbf24;
+            border: 1px solid #27272a;
+            border-radius: 4px;
+            padding: 2px 6px;
+            font-size: 11px;
+            font-family: Consolas, "Courier New", monospace;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .row-gap { display: flex; align-items: center; gap: 6px; }
+        .row-gap-lg { display: flex; align-items: center; gap: 12px; }
+        .hidden { display: none !important; }
+        .font-mono { font-family: Consolas, "Courier New", monospace; }
+        .font-bold { font-weight: 700; }
+        .text-white { color: #ffffff; }
+        .text-zinc-400 { color: #a1a1aa; }
+        .text-zinc-500 { color: #71717a; }
+        .text-amber-300 { color: #fcd34d; }
+        .text-amber-400 { color: #fbbf24; }
+        .text-cyan-300 { color: #67e8f9; }
+        .text-cyan-400 { color: #22d3ee; }
+        .text-emerald-300 { color: #6ee7b7; }
+        .text-emerald-400 { color: #34d399; }
+        .text-blue-400 { color: #60a5fa; }
+        .text-red-400 { color: #f87171; }
+        .text-red-500 { color: #ef4444; }
+
+        #canvas-icon-badge {
+            position: absolute;
+            top: 42px;
+            right: 12px;
+            width: 96px;
+            height: 96px;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #1e293b;
+            background: #050505;
+            z-index: 20;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transform-origin: top right;
+            transition: transform 0.18s ease, opacity 0.18s ease;
+        }
+        #canvas-icon-badge:hover,
+        #canvas-icon-badge.pinned-small {
+            transform: scale(0.35);
+            opacity: 0.7;
+        }
+
+        /* SelectModelRequester modal styled to match IaOS Workbench */
+        #model-requester-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.75);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 20000;
+            padding: 16px;
+        }
+        #model-requester-card {
+            width: 100%;
+            max-width: 560px;
+            background: #0d0d0d;
+            border: 1px solid #00a2ff;
+            border-radius: 6px;
+            box-shadow: 0 18px 42px rgba(0, 0, 0, 0.9);
+            overflow: hidden;
+            font-family: Consolas, "Courier New", monospace;
+        }
+        .req-header {
+            background: #121212;
+            border-bottom: 1px solid #27272a;
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            font-weight: 700;
+            color: #22d3ee;
+        }
+        .req-body {
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            font-size: 12px;
+        }
+        .req-label {
+            color: #a1a1aa;
+            font-size: 11px;
+            display: block;
+            margin-bottom: 4px;
+        }
+        .req-input {
+            flex: 1;
+            background: #030303;
+            color: #f8fafc;
+            border: 1px solid #27272a;
+            border-radius: 4px;
+            padding: 5px 8px;
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 12px;
+            outline: none;
+        }
+        .req-input:focus {
+            border-color: #00a2ff;
+        }
+        .req-select {
+            width: 100%;
+            background: #030303;
+            color: #34d399;
+            border: 1px solid #27272a;
+            border-radius: 4px;
+            padding: 6px;
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 12px;
+            outline: none;
+        }
+        .req-status {
+            background: #050505;
+            border: 1px solid #18181b;
+            border-radius: 4px;
+            padding: 6px 8px;
+            font-size: 11px;
+            color: #fbbf24;
+            white-space: pre-wrap;
+            max-height: 96px;
+            overflow-y: auto;
+        }
+        .req-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding-top: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div id="top-menu-bar">
+        <div class="row-gap-lg">
+            <span class="font-bold text-white font-mono">iatp://IaOS.WB</span>
+            <div class="row-gap">
+                <span class="text-zinc-500 font-mono" style="font-size:10px;">MenuSelect:</span>
+                <select id="mcfg-selector" class="wb-select" onchange="swapActiveMcfg()"></select>
+            </div>
+            <div id="mcfg-runtime-menus"></div>
+        </div>
+        <div class="row-gap">
+            <button type="button" onclick="openSelectModelRequester()" class="toolbar-btn text-cyan-300" title="Select Active Ollama Model">ModelPicker</button>
+            <button id="amiga-zoom-btn" type="button" onclick="cycleComposerAmigaFocus()" class="toolbar-btn text-amber-300" title="Cycle 4-Pane / 2-Pane / 1-Pane">▣</button>
+        </div>
+    </div>
+
+    <div id="split-container">
+        <div id="left-col" style="flex-basis: 50%;">
+            <div id="pane-top-left" class="pane" style="flex: 1 1 50%;">
+                <div class="pane-header">
+                    <span class="font-bold font-mono text-blue-400" style="font-size:12px;">IaOS.Ed: Intent Composer Matrix</span>
+                    <div class="row-gap">
+                        <span class="text-zinc-500 font-mono" style="font-size:10px;">Model:</span>
+                        <select id="model-selector" class="wb-select" style="color:#22d3ee;" onchange="onModelSelectorChanged()"></select>
+                    </div>
+                </div>
+
+                <div class="toolbar-row">
+                    <div class="row-gap">
+                        <button type="button" class="toolbar-btn text-cyan-300" onclick="loadEditorFileNative()">Load</button>
+                        <button type="button" class="toolbar-btn text-emerald-300" onclick="saveEditorFileNative(false)">Save</button>
+                        <button type="button" class="toolbar-btn text-amber-300" onclick="saveEditorFileNative(true)">Save As</button>
+                    </div>
+                    <div class="row-gap">
+                        <button id="epar-toggle-btn" type="button" class="toolbar-btn text-amber-400" onclick="toggleEparState()">ePar: ON</button>
+                        <button type="button" class="toolbar-btn text-emerald-300" onclick="parseEditorInPlace()">[ePar In-Place]</button>
+                        <button id="theme-cycler-btn" type="button" class="toolbar-btn text-amber-400" title="Cycle Theme" onclick="cycleWorkspaceTheme()">▣</button>
+                    </div>
+                </div>
+
+                <input id="file-loader-input" type="file" class="hidden" onchange="handlePickedEditorFile(event)" />
+
+                <div class="editor-wrap">
+                    <textarea id="editor-input" placeholder="Draft input structure here... (Ctrl+Enter to route packet)" spellcheck="false" autocomplete="off"></textarea>
+                    <div class="row-gap" style="justify-content:space-between; margin-top:8px; flex-shrink:0;">
+                        <span class="text-zinc-500 font-mono" style="font-size:10px;">Ctrl+Enter to dispatch • Alt+S to kill stream</span>
+                        <div class="row-gap">
+                            <button id="btn-stop-stream" type="button" onclick="stopModelStream()" disabled class="toolbar-btn stop-btn">Stop (Alt+S)</button>
+                            <button id="btn-send-packet" type="button" onclick="executeInput()" class="toolbar-btn text-blue-400">Send Packet</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="h1-splitter" class="splitter-h"><div style="width:32px;height:4px;background:#3f3f46;border-radius:999px;"></div></div>
+
+            <div id="pane-bottom-left" class="pane" style="flex: 1 1 50%;">
+                <div class="pane-header">
+                    <div class="row-gap" style="overflow-x:auto;">
+                        <span class="font-bold text-zinc-400 font-mono" style="font-size:12px;">Human Stream (eHum)</span>
+                        <span class="text-zinc-500 font-mono">|</span>
+                        <span class="text-zinc-500 font-mono" style="font-size:10px;">Learning:</span>
+                        <select id="archive-selector" class="wb-select" onchange="switchArchiveFile()"></select>
+                    </div>
+                    <button type="button" onclick="document.getElementById('output-history').innerText = ''" class="toolbar-btn">Clear</button>
+                </div>
+                <div id="output-history" class="scroll-pane-body text-blue-400" spellcheck="false">System tracking live hardware buses...</div>
+            </div>
+        </div>
+
+        <div id="v-splitter" class="splitter-v"><div style="width:4px;height:32px;background:#3f3f46;border-radius:999px;"></div></div>
+
+        <div id="right-col" style="flex-basis: 50%;">
+            <div id="pane-top-right" class="pane" style="flex: 1 1 50%;">
+                <div class="pane-header">
+                    <div class="row-gap-lg">
+                        <span class="font-bold text-emerald-400 font-mono" style="font-size:12px;">Canvas Viewer (System Output)</span>
+                        <button type="button" onclick="document.getElementById('canvas-output').innerHTML = ''" class="toolbar-btn">Clear</button>
+                    </div>
+                    <div id="canvas-icon-badge">
+                        <img id="logo-icon" src="" class="hidden" style="width:100%;height:100%;object-fit:contain;" alt="IaOS Icon" />
+                        <span id="canvas-logo-fallback" class="text-zinc-500 font-mono" style="font-size:10px;">IaMLCase</span>
+                    </div>
+                </div>
+
+                <div id="canvas-output" class="scroll-pane-body text-emerald-400"></div>
+            </div>
+
+            <div id="h2-splitter" class="splitter-h"><div style="width:32px;height:4px;background:#3f3f46;border-radius:999px;"></div></div>
+
+            <div id="pane-bottom-right" class="pane" style="flex: 1 1 50%;">
+                <div class="pane-header">
+                    <span class="font-bold text-cyan-400 font-mono" style="font-size:12px;">ZorroV Diagnostics</span>
+                    <button id="btn-save-log" type="button" onclick="saveSessionLogManual()" class="toolbar-btn text-emerald-300">Save Log</button>
+                </div>
+
+                <div style="flex:1; padding:10px 12px; display:flex; flex-direction:column; background:#000; min-height:0;">
+                    <div style="display:flex; justify-content:space-between; border-bottom:1px solid #18181b; padding-bottom:4px; font-family:Consolas,monospace; font-size:11px;">
+                        <span class="text-cyan-400">ZORROV BUS: <span id="ram-bus-status" class="text-blue-400 font-bold">READY (0x0)</span></span>
+                        <span class="text-zinc-500">ENVyRAM MATRIX</span>
+                    </div>
+                    <div id="ram-allocations" class="scroll-pane-body" style="padding:6px 0 0 0; color:#00ffcc; font-size:11px;" spellcheck="false"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="model-requester-overlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="req-modal-title">
+        <div id="model-requester-card">
+            <div class="req-header">
+                <span id="req-modal-title">SelectModelRequester — Active Session Model</span>
+                <button type="button" class="toolbar-btn" onclick="closeSelectModelRequester()">✕</button>
+            </div>
+            <div class="req-body">
+                <div>
+                    <label class="req-label" for="req-host-input">Ollama Host / Endpoint (Local, Lab, or Data Center)</label>
+                    <div class="row-gap">
+                        <input id="req-host-input" class="req-input" type="text" value="http://127.0.0.1:11434" />
+                        <button type="button" class="toolbar-btn text-cyan-300" onclick="rescanRequesterModels()">Scan</button>
+                    </div>
+                </div>
+                <div>
+                    <label class="req-label" for="req-extra-hosts-input">Fallback / Corporate Endpoints (comma or semicolon separated)</label>
+                    <input id="req-extra-hosts-input" class="req-input" style="width:100%;" type="text" placeholder="http://ollama.corp.local:11434; http://127.0.0.1:11434" />
+                </div>
+                <div>
+                    <label class="req-label" for="req-model-select">Discovered Models</label>
+                    <select id="req-model-select" class="req-select" size="6"></select>
+                </div>
+                <div id="req-status-box" class="req-status">Ready to scan...</div>
+                <div class="req-footer">
+                    <button type="button" class="toolbar-btn text-amber-300" onclick="pingSelectedRequesterModel()">Ping Model</button>
+                    <button type="button" class="toolbar-btn" onclick="closeSelectModelRequester()">Cancel</button>
+                    <button type="button" class="toolbar-btn text-emerald-300" onclick="confirmSelectModelRequester()">Set Active Model</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const invoke = window.__TAURI__?.tauri?.invoke || window.__TAURI__?.invoke;
+        const inputBox = document.getElementById('editor-input');
+        const historyBox = document.getElementById('output-history');
+        const modelSelector = document.getElementById('model-selector');
+        const archiveSelector = document.getElementById('archive-selector');
+        const mcfgSelector = document.getElementById('mcfg-selector');
+        const canvasBox = document.getElementById('canvas-output');
+        const ramBox = document.getElementById('ram-allocations');
+        const busStatus = document.getElementById('ram-bus-status');
+        const stopStreamBtn = document.getElementById('btn-stop-stream');
+
+        let eParEnabled = true;
+        let isStreamActive = false;
+        let activeDocName = "untitled.iaml";
+        let activeEditorFilePath = null;
+        let timingLogLines = [];
+        let composerZoomStage = 0;
+        let currentThemeIndex = 0;
+
+        const sessionState = {
+            activeModel: null,
+            ollamaHost: "http://127.0.0.1:11434",
+            extraHosts: []
+        };
+
+        const themes = [
+            { name: "Amber", bg: "#030303", text: "#f8fafc", accent: "#f59e0b" },
+            { name: "Amethyst", bg: "#07040d", text: "#f3e8ff", accent: "#c084fc" },
+            { name: "Cyber", bg: "#02090a", text: "#ecfeff", accent: "#22d3ee" },
+            { name: "Paper", bg: "#f8fafc", text: "#0f172a", accent: "#0284c7" },
+            { name: "Ocean", bg: "#030b14", text: "#e0f2fe", accent: "#38bdf8" }
+        ];
+
+        function escapeHtml(text) {
+            return String(text)
+                .replace(/&/g, "&")
+                .replace(/</g, "<")
+                .replace(/>/g, ">")
+                .replace(/"/g, """);
+        }
+
+        function appendDiag(line) {
+            if (!ramBox) return;
+            ramBox.innerText += (ramBox.innerText ? "\n" : "") + line;
+            ramBox.scrollTop = ramBox.scrollHeight;
+        }
+
+        function getActiveModelName() {
+            return sessionState.activeModel || modelSelector?.value || "unknown-model";
+        }
+
+        async function setActiveSessionModel(modelName, persist = true) {
+            const clean = String(modelName || "").trim();
+            if (!clean) return;
+            sessionState.activeModel = clean;
+
+            if (modelSelector) {
+                const exists = Array.from(modelSelector.options).some(o => o.value === clean);
+                if (!exists) {
+                    const opt = document.createElement("option");
+                    opt.value = clean;
+                    opt.textContent = clean;
+                    modelSelector.appendChild(opt);
+                }
+                modelSelector.value = clean;
+            }
+
+            if (persist && invoke) {
+                try {
+                    await invoke("save_workbench_settings", {
+                        settings: {
+                            active_model: sessionState.activeModel,
+                            ollama_host: sessionState.ollamaHost,
+                            extra_hosts: sessionState.extraHosts
+                        }
+                    });
+                } catch (err) {
+                    appendDiag(`[SETTINGS SAVE WARN] ${err}`);
+                }
+            }
+        }
+
+        async function onModelSelectorChanged() {
+            if (!modelSelector?.value) return;
+            await setActiveSessionModel(modelSelector.value, true);
+            appendDiag(`[SESSION MODEL] Active model set to ${sessionState.activeModel}`);
+        }
+
+        async function loadPersistedWorkbenchSettings() {
+            if (!invoke) return;
+            try {
+                const saved = await invoke("load_workbench_settings");
+                if (saved?.ollama_host) sessionState.ollamaHost = saved.ollama_host;
+                if (Array.isArray(saved?.extra_hosts)) sessionState.extraHosts = saved.extra_hosts;
+                if (saved?.active_model) sessionState.activeModel = saved.active_model;
+            } catch (err) {
+                appendDiag(`[SETTINGS LOAD WARN] ${err}`);
+            }
+        }
+
+        function closeSelectModelRequester() {
+            document.getElementById("model-requester-overlay")?.classList.add("hidden");
+        }
+
+        async function rescanRequesterModels() {
+            const hostInput = document.getElementById("req-host-input");
+            const extraInput = document.getElementById("req-extra-hosts-input");
+            const selectEl = document.getElementById("req-model-select");
+            const statusBox = document.getElementById("req-status-box");
+            if (!selectEl || !statusBox) return;
+
+            const preferredHost = (hostInput?.value || sessionState.ollamaHost || "http://127.0.0.1:11434").trim();
+            const parsedExtras = String(extraInput?.value || "")
+                .split(/[;,\n]+/)
+                .map(s => s.trim())
+                .filter(Boolean);
+
+            sessionState.ollamaHost = preferredHost || "http://127.0.0.1:11434";
+            sessionState.extraHosts = parsedExtras;
+
+            selectEl.innerHTML = "";
+            statusBox.textContent = `Scanning ${sessionState.ollamaHost} and candidate paths...`;
+
+            if (!invoke) {
+                statusBox.textContent = "Tauri invoke unavailable.";
+                return;
+            }
+
+            try {
+                const report = await invoke("discover_ollama_models", {
+                    preferredHost: sessionState.ollamaHost,
+                    extraHosts: sessionState.extraHosts
+                });
+
+                const models = Array.isArray(report?.models) ? report.models : [];
+                const targetSelection = sessionState.activeModel || modelSelector?.value || "";
+
+                for (const name of models) {
+                    const opt = document.createElement("option");
+                    opt.value = name;
+                    opt.textContent = name;
+                    if (name === targetSelection) opt.selected = true;
+                    selectEl.appendChild(opt);
+                }
+                if (!selectEl.value && selectEl.options.length > 0) {
+                    selectEl.selectedIndex = 0;
+                }
+
+                if (models.length > 0) {
+                    statusBox.textContent = `Endpoint: ${report.active_endpoint}\nModels found: ${models.length}`;
+                } else {
+                    const pathsText = (report?.existing_paths || []).join(", ") || "none";
+                    const iamlText = (report?.iaml_models || []).join(", ") || "none";
+                    statusBox.textContent =
+                        `${report?.note || "No live models returned."}\n` +
+                        `Checked: ${(report?.checked_endpoints || []).join(", ")}\n` +
+                        `Existing paths: ${pathsText}\n` +
+                        `Sidecar .iaml stems: ${iamlText}`;
+                }
+            } catch (err) {
+                statusBox.textContent = `Discovery error: ${err}`;
+            }
+        }
+
+        window.openSelectModelRequester = async function () {
+            await loadPersistedWorkbenchSettings();
+            const overlay = document.getElementById("model-requester-overlay");
+            const hostInput = document.getElementById("req-host-input");
+            const extraInput = document.getElementById("req-extra-hosts-input");
+            if (hostInput) hostInput.value = sessionState.ollamaHost || "http://127.0.0.1:11434";
+            if (extraInput) extraInput.value = (sessionState.extraHosts || []).join("; ");
+            overlay?.classList.remove("hidden");
+            await rescanRequesterModels();
+        };
+
+        async function confirmSelectModelRequester() {
+            const selectEl = document.getElementById("req-model-select");
+            const chosen = selectEl?.value;
+            if (!chosen) return;
+            await setActiveSessionModel(chosen, true);
+            appendDiag(`[SelectModelRequester] Active model -> ${chosen} (host: ${sessionState.ollamaHost})`);
+            if (historyBox) {
+                historyBox.innerText += `\n[Core System Engine] Active model set -> ${chosen}`;
+            }
+            closeSelectModelRequester();
+        }
+
+        async function pingSelectedRequesterModel() {
+            const selectEl = document.getElementById("req-model-select");
+            const statusBox = document.getElementById("req-status-box");
+            const model = selectEl?.value || sessionState.activeModel || modelSelector?.value;
+            if (!model || !invoke) return;
+
+            if (statusBox) statusBox.textContent = `Pinging ${model} via tools/ollama_ping.ps1...`;
+            busStatus.textContent = "BUS_BUSY (0x1)";
+            try {
+                const reply = await invoke("run_ollama_ping_script", {
+                    model,
+                    prompt: "OK",
+                    keepAlive: "30m",
+                    ollamaUrl: sessionState.ollamaHost
+                });
+                if (statusBox) statusBox.textContent = `Ping OK (${model}): ${reply}`;
+                canvasBox.innerHTML += `<pre class="text-cyan-400" style="margin-bottom:10px;">[PING ${escapeHtml(model)}]\n${escapeHtml(reply)}</pre>`;
+                canvasBox.scrollTop = canvasBox.scrollHeight;
+            } catch (err) {
+                if (statusBox) statusBox.textContent = `Ping error: ${err}`;
+                canvasBox.innerHTML += `<pre class="text-red-400" style="margin-bottom:10px;">[PING ERROR]\n${escapeHtml(String(err))}</pre>`;
+                canvasBox.scrollTop = canvasBox.scrollHeight;
+            } finally {
+                busStatus.textContent = "READY (0x0)";
+            }
+        }
+
+        function setStreamRunningState(running) {
+            isStreamActive = Boolean(running);
+            if (stopStreamBtn) stopStreamBtn.disabled = !isStreamActive;
+        }
+
+        async function stopModelStream() {
+            if (!invoke) return;
+            try {
+                const msg = await invoke('stop_model_stream');
+                appendDiag(`[KILL SWITCH] ${msg}`);
+            } catch (err) {
+                appendDiag(`[KILL SWITCH ERROR] ${err}`);
+            }
+        }
+
+        function applyWorkspaceTheme(index, logSwap = true) {
+            const active = themes[index % themes.length];
+            document.documentElement.style.setProperty('--color-editor-bg', active.bg);
+            document.documentElement.style.setProperty('--color-editor-text', active.text);
+            const btn = document.getElementById('theme-cycler-btn');
+            if (btn) {
+                btn.style.color = active.accent;
+                btn.style.borderColor = active.accent;
+                btn.title = `Theme: ${active.name} (Click to cycle)`;
+            }
+            if (logSwap) appendDiag(`[THEME SWAP] Loaded visual profile: ${active.name}`);
+        }
+
+        function cycleWorkspaceTheme() {
+            currentThemeIndex = (currentThemeIndex + 1) % themes.length;
+            applyWorkspaceTheme(currentThemeIndex, true);
+        }
+
+        function toggleEparState() {
+            eParEnabled = !eParEnabled;
+            const btn = document.getElementById('epar-toggle-btn');
+            if (btn) btn.innerText = eParEnabled ? "ePar: ON" : "ePar: OFF";
+        }
+
+        async function parseEditorInPlace() {
+            const rawVal = inputBox.value.trim();
+            if (!rawVal || !invoke) return;
+            try {
+                const parsed = await invoke('run_epar', {
+                    rawInput: rawVal,
+                    targetModel: getActiveModelName()
+                });
+                inputBox.value = parsed;
+                appendDiag(`[ePar RUST CORE] Segmented editor content in place.`);
+            } catch (err) {
+                appendDiag(`[ePar ERROR] ${err}`);
+            }
+        }
+
+        function expandMenuTemplate(rawTemplate, replaceWholeBuffer = false) {
+            const start = inputBox.selectionStart ?? 0;
+            const end = inputBox.selectionEnd ?? 0;
+            const selectedText = inputBox.value.substring(start, end);
+            const activeModel = getActiveModelName();
+
+            let expanded = String(rawTemplate || "")
+                .replace(/\{\{Cursor:Selection\}\}/gi, () => `{{CURSOR}}${selectedText}`)
+                .replace(/\{\{SELECTION\}\}/g, () => selectedText)
+                .replace(/\{\{ACTIVE_MODEL\}\}/g, () => activeModel)
+                .replace(/\{\{selected_model\}\}/gi, () => activeModel);
+
+            const cursorMarker = "{{CURSOR}}";
+            const markerIdx = expanded.indexOf(cursorMarker);
+            if (markerIdx !== -1) expanded = expanded.replace(cursorMarker, "");
+
+            if (replaceWholeBuffer) {
+                inputBox.value = expanded;
+                inputBox.focus();
+                const pos = markerIdx !== -1 ? markerIdx : expanded.length;
+                inputBox.setSelectionRange(pos, pos);
+                return;
+            }
+
+            inputBox.value = inputBox.value.substring(0, start) + expanded + inputBox.value.substring(end);
+            inputBox.focus();
+            const pos = markerIdx !== -1 ? start + markerIdx : start + expanded.length;
+            inputBox.setSelectionRange(pos, pos);
+        }
+
+        function buildMenuTree(menus) {
+            const root = { label: "", children: new Map(), items: [] };
+            for (const menu of menus || []) {
+                const parts = String(menu.name || "").split(">").map(s => s.trim()).filter(Boolean);
+                if (!parts.length) continue;
+                let cursor = root;
+                for (const part of parts) {
+                    if (!cursor.children.has(part)) {
+                        cursor.children.set(part, { label: part, children: new Map(), items: [] });
+                    }
+                    cursor = cursor.children.get(part);
+                }
+                if (Array.isArray(menu.items)) cursor.items.push(...menu.items);
+            }
+            return root;
+        }
+
+        function normalizeActionType(actionType) {
+            return String(actionType || "").trim().replace(/^:/, "").replace(/\.$/, "");
+        }
+
+        function encodeActionArg(val) {
+            return btoa(unescape(encodeURIComponent(String(val ?? ""))));
+        }
+
+        function closeAllMcfgMenus() {
+            document.querySelectorAll("ul.mcfg-submenu").forEach(el => {
+                el.classList.remove("open", "sub-open");
+            });
+            document.querySelectorAll(".mcfg-top-btn").forEach(btn => btn.classList.remove("open"));
+        }
+
+        function isSpacerEntry(entry) {
+            if (!entry) return false;
+            const label = String(entry.label ?? "").trim();
+            return !label || /^[-─═]{3,}$/.test(label) || entry.action_value === "spacer";
+        }
+
+        function createActionMenuItem(item) {
+            const li = document.createElement("li");
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "mcfg-menu-btn";
+
+            const cleanAction = normalizeActionType(item.action_type);
+            const rawVal = String(item.action_value ?? "");
+            btn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                closeAllMcfgMenus();
+                dispatchMenuAction(cleanAction, rawVal || String(item.label || ""));
+            });
+
+            const shortcutHtml = item.shortcut
+                ? `<span style="font-size:10px;opacity:0.65;">${escapeHtml(item.shortcut)}</span>`
+                : "";
+            btn.innerHTML = `<span>${escapeHtml(item.label)}</span>${shortcutHtml}`;
+            li.appendChild(btn);
+            return li;
+        }
+
+        function renderSubMenuBranch(node, depth = 1) {
+            const ul = document.createElement("ul");
+            ul.className = "mcfg-submenu";
+
+            for (const childNode of node.children.values()) {
+                const li = document.createElement("li");
+                li.className = "mcfg-sub-item";
+                li.style.position = "relative";
+
+                const trigger = document.createElement("button");
+                trigger.type = "button";
+                trigger.className = "mcfg-menu-btn mcfg-sub-trigger";
+                trigger.innerHTML = `<span>${escapeHtml(childNode.label)}</span><span>▸</span>`;
+
+                const childList = renderSubMenuBranch(childNode, depth + 1);
+                childList.classList.add("sub-open");
+
+                trigger.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    const isOpen = childList.style.display === "block";
+                    childList.style.display = isOpen ? "none" : "block";
+                });
+
+                li.appendChild(trigger);
+                li.appendChild(childList);
+                ul.appendChild(li);
+            }
+
+            if (node.children.size > 0 && node.items.length > 0) {
+                const sep = document.createElement("li");
+                sep.className = "mcfg-sep";
+                ul.appendChild(sep);
+            }
+
+            for (const item of node.items) {
+                if (isSpacerEntry(item)) {
+                    const hr = document.createElement("li");
+                    hr.className = "mcfg-sep";
+                    ul.appendChild(hr);
+                    continue;
+                }
+
+                const hasSubItems = Array.isArray(item.sub_items) && item.sub_items.length > 0;
+                if (!hasSubItems) {
+                    ul.appendChild(createActionMenuItem(item));
+                    continue;
+                }
+
+                const li = document.createElement("li");
+                li.className = "mcfg-sub-item";
+                li.style.position = "relative";
+
+                const trigger = document.createElement("button");
+                trigger.type = "button";
+                trigger.className = "mcfg-menu-btn mcfg-sub-trigger";
+                trigger.innerHTML = `<span>${escapeHtml(item.label)}</span><span>▸</span>`;
+
+                const flyoutUl = document.createElement("ul");
+                flyoutUl.className = "mcfg-submenu sub-open";
+
+                for (const subItem of item.sub_items) {
+                    if (isSpacerEntry(subItem)) {
+                        const hr = document.createElement("li");
+                        hr.className = "mcfg-sep";
+                        flyoutUl.appendChild(hr);
+                        continue;
+                    }
+                    flyoutUl.appendChild(createActionMenuItem(subItem));
+                }
+
+                trigger.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    const isOpen = flyoutUl.style.display === "block";
+                    flyoutUl.style.display = isOpen ? "none" : "block";
+                });
+
+                li.appendChild(trigger);
+                li.appendChild(flyoutUl);
+                ul.appendChild(li);
+            }
+
+            return ul;
+        }
+
+        function renderMenus(menus, containerId = "mcfg-runtime-menus") {
+            const bar = document.getElementById(containerId);
+            if (!bar) return;
+            bar.innerHTML = "";
+            const tree = buildMenuTree(menus);
+
+            for (const topNode of tree.children.values()) {
+                const wrap = document.createElement("div");
+                wrap.className = "mcfg-top-wrap";
+
+                const topBtn = document.createElement("button");
+                topBtn.type = "button";
+                topBtn.className = "mcfg-top-btn";
+                topBtn.innerHTML = `<span>${escapeHtml(topNode.label)}</span><span style="font-size:10px;opacity:0.7;">▾</span>`;
+
+                const dropdown = renderSubMenuBranch(topNode, 1);
+
+                topBtn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    const wasOpen = dropdown.classList.contains("open");
+                    closeAllMcfgMenus();
+                    if (!wasOpen) {
+                        dropdown.classList.add("open");
+                        topBtn.classList.add("open");
+                    }
+                });
+
+                wrap.appendChild(topBtn);
+                wrap.appendChild(dropdown);
+                bar.appendChild(wrap);
+            }
+        }
+
+        document.addEventListener("click", () => closeAllMcfgMenus());
+
+        async function dispatchMenuAction(type, value) {
+            if (!invoke) return;
+
+            const rawType = String(type || "").replace(/^:+|:+$/g, "").trim();
+            const rawPayload = String(value || "").trim();
+            const cleanType = normalizeActionType(type);
+            appendDiag("[MCFG INTERCEPT] Dispatching [:" + cleanType + ".]");
+
+            if (
+                cleanType === "ZorroV.ModelRequester" ||
+                cleanType === "Zorro.ModelRequester" ||
+                cleanType === "ModelRequester" ||
+                cleanType === "SelectModelRequester"
+            ) {
+                if (typeof window.openSelectModelRequester === "function") {
+                    await window.openSelectModelRequester();
+                }
+                return;
+            }
+
+            if (cleanType === "Ollama.PingActive" || cleanType === "Ollama.FastPingActive") {
+                const model = sessionState.activeModel || modelSelector?.value;
+                if (!model) {
+                    await window.openSelectModelRequester();
+                    return;
+                }
+                busStatus.textContent = "BUS_BUSY (0x1)";
+                try {
+                    const reply = await invoke("run_ollama_ping_script", {
+                        model,
+                        prompt: "OK",
+                        keepAlive: "30m",
+                        ollamaUrl: sessionState.ollamaHost
+                    });
+                    canvasBox.innerHTML += `<pre class="text-cyan-400" style="margin-bottom:10px;">[SHELL EXEC OK]\n${escapeHtml(reply)}</pre>`;
+                    canvasBox.scrollTop = canvasBox.scrollHeight;
+                } catch (err) {
+                    canvasBox.innerHTML += `<pre class="text-red-400" style="margin-bottom:10px;">[SHELL EXEC ERROR]\n${escapeHtml(String(err))}</pre>`;
+                    canvasBox.scrollTop = canvasBox.scrollHeight;
+                } finally {
+                    busStatus.textContent = "READY (0x0)";
+                }
+                return;
+            }
+
+            const fileMatch = rawType.match(/^File(?:\.(Load|SaveAs|Save))?$/i);
+            if (fileMatch) {
+                const subOp = (fileMatch[1] || "").toLowerCase();
+                const combined = `${subOp} ${rawPayload}`.toLowerCase();
+                if (subOp === "load" || combined.includes("load") || combined.includes("open")) {
+                    await loadEditorFileNative(rawPayload);
+                    return;
+                }
+                if (subOp === "saveas" || combined.includes("saveas") || combined.includes("save as")) {
+                    await saveEditorFileNative(true, rawPayload);
+                    return;
+                }
+                if (subOp === "save" || combined.includes("save")) {
+                    await saveEditorFileNative(false, rawPayload);
+                    return;
+                }
+            }
+
+            const fnMatch = rawType.match(/^(loadEditorFileNative|saveEditorFileNative|saveAsEditorFileNative)(?:\(([^)]*)\))?$/i);
+            if (fnMatch) {
+                const fnName = fnMatch[1].toLowerCase();
+                const argStr = (fnMatch[2] || "").trim().toLowerCase();
+                if (fnName === "loadeditorfilenative") {
+                    await loadEditorFileNative(rawPayload);
+                    return;
+                }
+                if (fnName === "saveaseditorfilenative") {
+                    await saveEditorFileNative(true, rawPayload);
+                    return;
+                }
+                if (fnName === "saveeditorfilenative") {
+                    const forceSave = argStr === "true" || argStr === "1";
+                    await saveEditorFileNative(forceSave, rawPayload);
+                    return;
+                }
+            }
+
+            if (cleanType === "TextInsert") {
+                expandMenuTemplate(value, false);
+            } else if (cleanType === "RunPrompt") {
+                expandMenuTemplate(value, true);
+                await executeInput();
+            } else if (cleanType === "SubMenu.Dynamic" || cleanType === "SubMenu") {
+                busStatus.textContent = "BUS_BUSY (0x1)";
+                try {
+                    const [cmdPart, actionPart] = (value || "list_iaml_guides|:Guide.Open.").trim().split("|");
+                    const cmdName = (cmdPart || "list_iaml_guides").trim();
+                    const actionType = normalizeActionType(actionPart || ":Guide.Open.");
+                    const entries = await invoke(cmdName);
+                    const list = Array.isArray(entries) ? entries : [];
+                    const buttons = list.map(item => {
+                        const name = typeof item === "string" ? item : (item.filename || item.name || String(item));
+                        const safeVal = encodeActionArg(name);
+                        return `<button type="button" class="toolbar-btn text-cyan-300" style="margin:2px;" onclick="dispatchMenuAction('${escapeHtml(actionType)}', decodeURIComponent(escape(atob('${safeVal}'))))">${escapeHtml(name)}</button>`;
+                    }).join("");
+                    canvasBox.innerHTML += `<div style="border:1px solid #27272a;padding:8px;margin-bottom:10px;"><div class="text-amber-400 font-bold" style="margin-bottom:6px;">[${escapeHtml(cmdName)}]</div><div>${buttons}</div></div>`;
+                    canvasBox.scrollTop = canvasBox.scrollHeight;
+                } catch (err) {
+                    appendDiag(`[DYNAMIC SUBMENU ERROR] ${err}`);
+                }
+                busStatus.textContent = "READY (0x0)";
+            } else if (cleanType === "Guide.Open" || cleanType === "Guide" || cleanType.startsWith("Guide.")) {
+                busStatus.textContent = "BUS_BUSY (0x1)";
+                try {
+                    const [rawFile, rawNode] = (value || "").trim().split(/[|#]/);
+                    const res = await invoke('open_iaml_guide', {
+                        filename: (rawFile || "").trim() || "IaML_QuickStart.guide",
+                        startNode: rawNode && rawNode.trim() ? rawNode.trim() : null
+                    });
+                    appendDiag(`[GUIDE OPENED] ${res.document.guide_title} -> Node [${res.active_node}]`);
+                } catch (err) {
+                    appendDiag(`[GUIDE CRITICAL] ${err}`);
+                }
+                busStatus.textContent = "READY (0x0)";
+            } else if (cleanType === "System.Shell" || cleanType === "SystemShell") {
+                busStatus.textContent = "BUS_BUSY (0x1)";
+                try {
+                    let resolvedCmd = String(value || "");
+                    if (/\{\{(?:selected_model|ACTIVE_MODEL)\}\}/i.test(resolvedCmd) && !sessionState.activeModel && !modelSelector?.value) {
+                        await window.openSelectModelRequester();
+                    }
+                    const currentModel = getActiveModelName();
+                    resolvedCmd = resolvedCmd
+                        .replace(/\{\{selected_model\}\}/gi, currentModel)
+                        .replace(/\{\{ACTIVE_MODEL\}\}/gi, currentModel);
+
+                    const res = await invoke('execute_system_shell', { cmdStr: resolvedCmd });
+                    canvasBox.innerHTML += `<pre class="text-cyan-400" style="margin-bottom:10px;">[SHELL EXEC OK]\n${escapeHtml(res)}</pre>`;
+                    canvasBox.scrollTop = canvasBox.scrollHeight;
+                } catch (err) {
+                    canvasBox.innerHTML += `<pre class="text-red-400" style="margin-bottom:10px;">[SHELL EXEC ERROR]\n${escapeHtml(err)}</pre>`;
+                }
+                busStatus.textContent = "READY (0x0)";
+            } else if (cleanType === "Zorro.Hotplug" || cleanType === "ZorroV.Hotplug" || cleanType === "ZorroV") {
+                busStatus.textContent = "BUS_BUSY (0x1)";
+                try {
+                    const res = await invoke('execute_zorro_hotplug', { targetPath: value });
+                    appendDiag(String(res));
+                } catch (err) {
+                    appendDiag(`[ZORROV CRITICAL] ${err}`);
+                }
+                busStatus.textContent = "READY (0x0)";
+            } else if (cleanType === "ZorroV.MCP") {
+                busStatus.textContent = "BUS_BUSY (0x1)";
+                try {
+                    const [binPath, rpcPayload] = (value || "").split('|');
+                    const res = await invoke('execute_zorrov_mcp', {
+                        binaryPath: (binPath || '').trim(),
+                        jsonRpcLine: (rpcPayload || '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}').trim()
+                    });
+                    canvasBox.innerHTML += `<pre class="text-emerald-400" style="margin-bottom:10px;">${escapeHtml(res)}</pre>`;
+                    canvasBox.scrollTop = canvasBox.scrollHeight;
+                } catch (err) {
+                    canvasBox.innerHTML += `<pre class="text-red-400" style="margin-bottom:10px;">[ZORROV MCP ERROR]\n${escapeHtml(err)}</pre>`;
+                }
+                busStatus.textContent = "READY (0x0)";
+            } else if (cleanType === "AiOS.ModelSwap" || cleanType === "Ia.ModelSwap") {
+                await setActiveSessionModel(value, true);
+                if (historyBox) historyBox.innerText += `\n[Core System Engine] Model context reassigned -> ${value}`;
+            }
+        }
+
+        async function swapActiveMcfg() {
+            if (!invoke || !mcfgSelector?.value) return;
+            try {
+                const activeMcfg = mcfgSelector.value;
+                const menus = await invoke('load_menu_config', { filename: activeMcfg });
+                renderMenus(menus, 'mcfg-runtime-menus');
+                appendDiag(`[MCFG SWAP] Ingested menu profile: ${activeMcfg}`);
+                const recent = (menus || []).flatMap(m => m.items || []).find(i => i.label === "Recent Workspaces");
+                appendDiag(`[SUB_ITEMS CHECK] len=${recent?.sub_items?.length ?? -1} action=${recent?.action_type || "none"}`);
+            } catch (err) {
+                if (historyBox) historyBox.innerText += `\nMCFG LOAD FAILURE: ${err}`;
+            }
+        }
+
+        async function loadEditorFileNative(defaultDir = "") {
+            const startPath = activeEditorFilePath || (defaultDir && defaultDir !== "." ? defaultDir : null);
+            if (invoke) {
+                try {
+                    const res = await invoke('open_any_editor_file', { initialPath: startPath });
+                    if (!res) return;
+                    activeEditorFilePath = res.path || null;
+                    activeDocName = res.name || (res.path ? res.path.replace(/^.*[\\\/]/, '') : activeDocName);
+                    inputBox.value = String(res.content ?? "");
+                    appendDiag(`[FILE LOAD] ${activeEditorFilePath || activeDocName}`);
+                    return;
+                } catch (err) {
+                    appendDiag(`[FILE LOAD ERROR] ${err}`);
+                    return;
+                }
+            }
+            document.getElementById("file-loader-input")?.click();
+        }
+
+        function handlePickedEditorFile(event) {
+            const file = event?.target?.files?.[0];
+            if (!file) return;
+            activeEditorFilePath = null;
+            activeDocName = file.name || "loaded_doc.txt";
+            const reader = new FileReader();
+            reader.onload = () => {
+                inputBox.value = String(reader.result ?? "");
+                appendDiag(`[EDITOR LOAD] Loaded ${activeDocName}`);
+            };
+            reader.readAsText(file);
+            event.target.value = "";
+        }
+
+        async function saveEditorFileNative(forceDialog = false, defaultDir = "") {
+            const content = inputBox.value;
+            const baseName = activeDocName.replace(/^.*[\\\/]/, "");
+            const suggested = (!activeEditorFilePath && defaultDir && defaultDir !== ".")
+                ? `${defaultDir}/${baseName}`
+                : activeDocName;
+            const targetPath = forceDialog ? null : activeEditorFilePath;
+            if (invoke) {
+                try {
+                    const res = await invoke('save_any_editor_file', {
+                        path: targetPath,
+                        suggestedName: suggested,
+                        content,
+                        forceDialog: Boolean(forceDialog)
+                    });
+                    if (!res) return;
+                    activeEditorFilePath = res.path || activeEditorFilePath;
+                    activeDocName = res.name || (activeEditorFilePath ? activeEditorFilePath.replace(/^.*[\\\/]/, '') : activeDocName);
+                    appendDiag(`[FILE SAVE${forceDialog ? ' AS' : ''}] ${activeEditorFilePath || activeDocName}`);
+                } catch (err) {
+                    appendDiag(`[FILE SAVE ERROR] ${err}`);
+                }
+            }
+        }
+
+        async function loadSquareCornerIcon() {
+            const badge = document.getElementById('canvas-icon-badge');
+            if (badge && badge.dataset.pinBound !== '1') {
+                badge.dataset.pinBound = '1';
+                badge.addEventListener('click', () => badge.classList.toggle('pinned-small'));
+            }
+            if (!invoke) return;
+            const imgEl = document.getElementById('logo-icon');
+            const fallbackEl = document.getElementById('canvas-logo-fallback');
+            try {
+                const dataUrl = await invoke('get_viewer_icon');
+                if (dataUrl && imgEl) {
+                    imgEl.onload = () => {
+                        imgEl.classList.remove('hidden');
+                        if (fallbackEl) fallbackEl.classList.add('hidden');
+                    };
+                    imgEl.src = dataUrl;
+                }
+            } catch (_) {}
+        }
+
+        async function switchArchiveFile() {
+            if (!invoke || !archiveSelector?.value || !historyBox) return;
+            try {
+                historyBox.innerText = await invoke('load_archive_content', { filename: archiveSelector.value });
+                historyBox.scrollTop = historyBox.scrollHeight;
+            } catch (err) {
+                historyBox.innerText = `ERR: ${err}`;
+            }
+        }
+
+        function formatIaTimestamp(dateObj = new Date()) {
+            const pad = n => String(n).padStart(2, "0");
+            return `${dateObj.getFullYear()}-${pad(dateObj.getMonth() + 1)}-${pad(dateObj.getDate())}.${pad(dateObj.getHours())}.${pad(dateObj.getMinutes())}.${pad(dateObj.getSeconds())}`;
+        }
+
+        function formatDurationMinSec(totalSeconds) {
+            const sec = Math.max(0, Math.round(Number(totalSeconds) || 0));
+            const mins = Math.floor(sec / 60);
+            const rem = sec % 60;
+            return mins > 0 ? `${mins} min ${rem} sec` : `${rem} sec`;
+        }
+
+        function formatLocalDateStamp() {
+            const now = new Date();
+            const pad = n => String(n).padStart(2, "0");
+            return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+        }
+
+        function buildSessionLogText() {
+            return [
+                "=== SESSION MATRIX / LEARNING (session_matrix.iaml) ===\n" + (historyBox?.innerText || "").trim(),
+                "=== MODEL TIMING LOG ===\n" + timingLogLines.join("\n").trim(),
+                "=== ZORROV DIAGNOSTICS (eCon) ===\n" + (ramBox?.innerText || "").trim(),
+                "=== COMPOSER MATRIX (INPUT) ===\n" + (inputBox?.value || "").trim(),
+                "=== MODEL OUTPUT (CANVAS VIEWER) ===\n" + (canvasBox?.innerText || "").trim()
+            ].join("\n\n>>>>>>>>>\n\n");
+        }
+
+        async function saveSessionLogManual() {
+            if (!invoke) return;
+            const btn = document.getElementById("btn-save-log");
+            const content = buildSessionLogText();
+            const filename = `${formatLocalDateStamp()}_IaOS-WB_Session_Data.txt`;
+            try {
+                await invoke("save_session_log", { content, filename });
+                if (btn) {
+                    const orig = btn.textContent;
+                    btn.textContent = "SAVED!";
+                    setTimeout(() => { btn.textContent = orig; }, 1500);
+                }
+            } catch (err) {
+                appendDiag(`[LOG SAVE ERROR] ${err}`);
+            }
+        }
+
+        function cycleComposerAmigaFocus() {
+            composerZoomStage = (composerZoomStage + 1) % 3;
+            const btn = document.getElementById("amiga-zoom-btn");
+            const pTopLeft = document.getElementById("pane-top-left");
+            const pBotLeft = document.getElementById("pane-bottom-left");
+            const pTopRight = document.getElementById("pane-top-right");
+            const pBotRight = document.getElementById("pane-bottom-right");
+            const colLeft = document.getElementById("left-col");
+            const colRight = document.getElementById("right-col");
+            const splitters = document.querySelectorAll(".splitter-v, .splitter-h");
+
+            [pTopLeft, pBotLeft, pTopRight, pBotRight].forEach(p => {
+                if (!p) return;
+                p.style.display = "flex";
+                p.style.flex = "1 1 50%";
+                p.style.width = "";
+                p.style.height = "";
+            });
+            [colLeft, colRight].forEach(c => {
+                if (!c) return;
+                c.style.display = "flex";
+                c.style.flexBasis = "50%";
+                c.style.width = "";
+            });
+            splitters.forEach(s => s.style.display = "flex");
+
+            if (composerZoomStage === 0) {
+                if (btn) btn.textContent = "▣";
+            } else if (composerZoomStage === 1) {
+                if (pBotLeft) pBotLeft.style.display = "none";
+                if (pBotRight) pBotRight.style.display = "none";
+                if (pTopLeft) pTopLeft.style.flex = "1 1 100%";
+                if (pTopRight) pTopRight.style.flex = "1 1 100%";
+                if (btn) btn.textContent = "◫";
+            } else {
+                splitters.forEach(s => s.style.display = "none");
+                if (colRight) colRight.style.display = "none";
+                if (pBotLeft) pBotLeft.style.display = "none";
+                if (pTopRight) pTopRight.style.display = "none";
+                if (pBotRight) pBotRight.style.display = "none";
+                if (colLeft) { colLeft.style.flexBasis = "100%"; colLeft.style.width = "100%"; }
+                if (pTopLeft) { pTopLeft.style.flex = "1 1 100%"; pTopLeft.style.height = "100%"; }
+                if (btn) btn.textContent = "❐";
+            }
+        }
+
+        async function executeInput() {
+            if (!invoke) return;
+            const rawVal = inputBox.value.trim();
+            if (!rawVal) return;
+            inputBox.value = "";
+
+            const activeModel = getActiveModelName();
+            const activeArchive = archiveSelector?.value || "";
+
+            const payloadPacket = eParEnabled
+                ? await invoke('run_epar', { rawInput: rawVal, targetModel: activeModel })
+                : rawVal;
+
+            if (eParEnabled) {
+                canvasBox.innerHTML += `<div style="border-bottom:1px solid #27272a;padding-bottom:10px;margin-bottom:12px;"><div class="text-amber-400 font-bold" style="margin-bottom:4px;">[ePar RUST PIPELINE] -> Segmented Thought-Units:</div><pre style="background:#030303;color:#22d3ee;padding:8px;border:1px solid #18181b;border-radius:4px;">${escapeHtml(payloadPacket)}</pre></div>`;
+                canvasBox.scrollTop = canvasBox.scrollHeight;
+            }
+
+            if (historyBox) {
+                historyBox.innerHTML += `<div class="text-blue-400" style="border-bottom:1px solid #18181b;padding-bottom:4px;margin-bottom:6px;font-size:11px;"><strong>[ePar]</strong> Dispatched packet to: <span class="text-cyan-400">${escapeHtml(activeModel)}</span></div>`;
+                historyBox.scrollTop = historyBox.scrollHeight;
+            }
+
+            const sentDate = new Date();
+            const sentPerf = performance.now();
+            busStatus.textContent = "BUS_BUSY (0x1)";
+            setStreamRunningState(true);
+
+            try {
+                const result = await invoke('pipe_stream', {
+                    prompt: payloadPacket,
+                    activeModel,
+                    activeArchive
+                });
+                const recvDate = new Date();
+                const timingSummary = `Start: ${formatIaTimestamp(sentDate)} | Finish: ${formatIaTimestamp(recvDate)} — This prompt took "${activeModel}" ${formatDurationMinSec((performance.now() - sentPerf) / 1000)}`;
+                timingLogLines.push(timingSummary);
+
+                await switchArchiveFile();
+
+                canvasBox.innerHTML += `<div style="border-bottom:1px solid #18181b;padding-bottom:10px;margin-top:6px;margin-bottom:12px;"><div class="text-emerald-400 font-bold" style="margin-bottom:4px;">[Sovereign Response Matrix] -> Output Sensed:</div><div style="background:rgba(0,0,0,0.6);color:#34d399;padding:8px;border:1px solid #18181b;border-radius:4px;white-space:pre-wrap;">${escapeHtml(result)}</div><div class="text-amber-300" style="font-size:11px;margin-top:6px;">${escapeHtml(timingSummary)}</div></div>`;
+                canvasBox.scrollTop = canvasBox.scrollHeight;
+                busStatus.textContent = "READY (0x0)";
+            } catch (err) {
+                busStatus.textContent = "BUS_ERROR (0x7F)";
+                canvasBox.innerHTML += `<div class="text-red-500 font-bold" style="margin-top:8px;">[EXECUTION EXCEPTION]: <pre style="color:#f87171;">${escapeHtml(String(err))}</pre></div>`;
+                canvasBox.scrollTop = canvasBox.scrollHeight;
+            } finally {
+                setStreamRunningState(false);
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeSelectModelRequester();
+            }
+            if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 's') {
+                e.preventDefault();
+                stopModelStream();
+            }
+        });
+
+        inputBox.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                executeInput();
+            }
+        });
+
+        window.addEventListener("beforeunload", () => {
+            if (invoke) {
+                invoke("sync_session_log", { content: buildSessionLogText() }).catch(() => {});
+                invoke("save_session_log", {
+                    content: buildSessionLogText(),
+                    filename: `${formatLocalDateStamp()}_IaOS-WB_Session_Data.txt`
+                }).catch(() => {});
+            }
+        });
+
+        const splitContainer = document.getElementById('split-container');
+        const leftCol = document.getElementById('left-col');
+        const rightCol = document.getElementById('right-col');
+        const paneTopLeft = document.getElementById('pane-top-left');
+        const paneBottomLeft = document.getElementById('pane-bottom-left');
+        const paneTopRight = document.getElementById('pane-top-right');
+        const paneBottomRight = document.getElementById('pane-bottom-right');
+
+        let isV = false, isH1 = false, isH2 = false;
+        document.getElementById('v-splitter').addEventListener('mousedown', () => isV = true);
+        document.getElementById('h1-splitter').addEventListener('mousedown', () => isH1 = true);
+        document.getElementById('h2-splitter').addEventListener('mousedown', () => isH2 = true);
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isV && !isH1 && !isH2) return;
+            const rect = splitContainer.getBoundingClientRect();
+            if (isV) {
+                const r = Math.max(0.2, Math.min(0.8, (e.clientX - rect.left) / rect.width));
+                leftCol.style.flexBasis = `${r * 100}%`;
+                rightCol.style.flexBasis = `${(1 - r) * 100}%`;
+            } else if (isH1) {
+                const h = leftCol.getBoundingClientRect();
+                const r = Math.max(0.2, Math.min(0.8, (e.clientY - h.top) / h.height));
+                paneTopLeft.style.flex = `0 0 ${r * 100}%`;
+                paneBottomLeft.style.flex = `0 0 ${(1 - r) * 100}%`;
+            } else if (isH2) {
+                const h = rightCol.getBoundingClientRect();
+                const r = Math.max(0.2, Math.min(0.8, (e.clientY - h.top) / h.height));
+                paneTopRight.style.flex = `0 0 ${r * 100}%`;
+                paneBottomRight.style.flex = `0 0 ${(1 - r) * 100}%`;
+            }
+        });
+        window.addEventListener('mouseup', () => { isV = isH1 = isH2 = false; });
+
+        async function initializeWorkbench() {
+            if (ramBox) {
+                ramBox.innerText = `[SYS_BOOT] ZORROV architecture active.\n[ENVyRAM] Pool monitored.\n[MONITOR] Scanning live configuration metrics...`;
+            }
+            applyWorkspaceTheme(0, false);
+            setStreamRunningState(false);
+            if (!invoke) return;
+
+            try {
+                await loadPersistedWorkbenchSettings();
+
+                const mcfgFiles = await invoke('list_mcfg_files');
+                if (mcfgSelector && Array.isArray(mcfgFiles)) {
+                    mcfgSelector.innerHTML = mcfgFiles.map(f => `<option value="${escapeHtml(f)}">${escapeHtml(String(f).replace('.mcfg', ''))}</option>`).join('');
+                    await swapActiveMcfg();
+                }
+
+                const models = await invoke('scan_cargo');
+                if (modelSelector && Array.isArray(models)) {
+                    modelSelector.innerHTML = models.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+                    if (sessionState.activeModel && models.includes(sessionState.activeModel)) {
+                        modelSelector.value = sessionState.activeModel;
+                    } else if (models.length > 0 && !sessionState.activeModel) {
+                        sessionState.activeModel = models[0];
+                        modelSelector.value = models[0];
+                    }
+                }
+
+                const logs = await invoke('scan_learning_files');
+                if (archiveSelector && Array.isArray(logs)) {
+                    archiveSelector.innerHTML = logs.map(l => {
+                        const cleanName = String(l).replace(/^.*[\\\/]/, '');
+                        return `<option value="${escapeHtml(l)}">${escapeHtml(cleanName)}</option>`;
+                    }).join('');
+                    await switchArchiveFile();
+                }
+
+                await loadSquareCornerIcon();
+
+                if (historyBox) {
+                    historyBox.innerText += "\n[ENVyRAM CORE] Active environment initialization loop complete.";
+                }
+            } catch (err) {
+                if (historyBox) historyBox.innerText += `\nIPC BRIDGE FAILURE: ${err}`;
+            }
+        }
+
+        window.addEventListener("DOMContentLoaded", initializeWorkbench);
+    </script>
+</body>
+</html>

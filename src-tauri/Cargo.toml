@@ -1,4 +1,4 @@
-﻿[package]
+[package]
 name = "iaos-workbench"
 version = "0.1.0"
 edition = "2021"
@@ -12,8 +12,12 @@ path = "src/main.rs"
 [build-dependencies]
 tauri-build = { version = "1", features = [] }
 
+[features]
+default = []
+custom-protocol = ["tauri/custom-protocol"]
+
 [dependencies]
-tauri = { version = "1", features = ["api-all", "shell-open", "window-all", "window-data-url"] }
+tauri = { version = "1", features = ["api-all", "devtools", "window-data-url"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 reqwest = { version = "0.11", features = ["json"] }
@@ -21,3 +25,4 @@ iaml-core = { path = "../crates/iaml-core" }
 iatp-registry = { path = "../crates/iatp-registry" }
 iatp-audit = { path = "../crates/iatp-audit" }
 adapter-mcp-2026 = { path = "../crates/adapter-mcp-2026" }
+chrono = "0.4.45"
