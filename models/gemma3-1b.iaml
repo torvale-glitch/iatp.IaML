@@ -1,0 +1,6 @@
+:IaML.Model.Sidecar.
+  :Model.Identity. "gemma3:1b"
+  :Date.Sensed. "2026-12-08"
+  :Status. "MOUNTED"
+  :Type. "Sovereign Cognitive Weights"
+:eIaML.Model.Sidecar.

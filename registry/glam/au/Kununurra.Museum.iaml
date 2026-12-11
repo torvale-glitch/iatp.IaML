@@ -1,0 +1,15 @@
+:Ia.Registry.Node. Namespace_Path='glam/au/Kununurra.Museum.iaml' Status='Testing'
+  :Ia.Identity. 'iatp://Kununurra.Museum.glam.au/'
+  :Ia.Public_Key. Algorithm='ED25519' Key='ed25519:7f9a3c2e1b8d4056a9e2f1c8d7b6a50439281716f5e4d3c2b1a09876543210fe'
+  :Ia.Network_Route. Mode='IATP_Native' Endpoint='iatp://Kununurra.Museum.glam.au/' LocalDevSocket='127.0.0.1:57027'
+  :Ia.Metadata.
+    :Meta.Institution. 'Kununurra Historical Society & Museum'
+    :Meta.Sector. 'glam'
+    :Meta.GLAM.SubLabel. '.Museum'
+    :Meta.SecondaryRoles. '.Archive, .Library, .Gallery'
+    :Meta.Country. 'au'
+    :Meta.Location. 'Kununurra, WA 6743'
+    :Meta.Contact. 'andrew@kununurra.org.au'
+    :Meta.Supported_Locales. 'en-AU'
+  :eIa.Metadata.
+:eIa.Registry.Node.

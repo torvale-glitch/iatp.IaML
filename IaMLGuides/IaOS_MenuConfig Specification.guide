@@ -4,17 +4,17 @@
 
 :Guide.Node. Id="MAIN" Title="IaML MenuConfig (.mcfg) Specification" Prev="MAIN" Next="OVERVIEW" Toc="MAIN"
 IaML MenuConfig (.mcfg) Specification
-Working Specification — IaOS Workbench Runtime
-File Extension: .mcfg (stored under <workspace_root>/menus/)
-Target Parser & Renderer: Rust load_menu_config (McfgScanner + Pass 2 sub-item parser) and Workbench renderMenus / dispatchMenuAction
+Working Specification — IaOS Workbench Runtime (Rev 2026-12-10.3)
+File Extension: .mcfg (stored under <app_root_dir>/menus/)
+Target Parser & Renderer: Rust load_menu_config line parser and Workbench renderMenus / dispatchMenuAction / syncEditor / linkifyEscapedText
 
 Contents:
 1. Document Overview & Conformance
 2. Syntax Notation & Conventions
-3. Document & Structural Elements (:IaML.MenuConfig.Profile., :Profile.Identity., :Menu., :Item., :SubItem.)
+3. Document & Structural Elements (:IaML.MenuConfig.Profile., :Profile.Identity., :Menu., :Item., :SpacerLine., :SubItem.)
 4. Item & Sub-Item Modifiers (:Shortcut., :Action. ->)
-5. Action Verbs & Native Helpers (Editor, Composer, Guide, Shell, ZorroV)
-6. Template Placeholders & Complete Example
+5. Action Verbs & Native Helpers (Editor, Composer, Guide, Shell, Ollama, ZorroV)
+6. Template Placeholders, Runtime Output & Complete Example
 
 :Guide.Link. Label="1. Overview & Conformance" Target="OVERVIEW"
 :Guide.Link. Label="2. Syntax Notation" Target="NOTATION"
@@ -25,15 +25,21 @@ Contents:
 :eGuide.Node.
 
 :Guide.Node. Id="OVERVIEW" Title="1. Document Overview & Conformance" Prev="MAIN" Next="NOTATION" Toc="MAIN"
-An IaML MenuConfig (.mcfg) profile is a plain-text configuration file that defines hot-swappable top-level menus, menu items, keyboard shortcuts, nested flyout sub-items, and dispatched actions in the IaOS Workbench.
+An IaML MenuConfig (.mcfg) profile is a plain-text configuration file that defines hot-swappable top-level menus, menu items, spacers, keyboard shortcuts, nested flyout sub-items, and dispatched actions in the IaOS Workbench.
 
 Conformance & Parsing Rules:
-- Encoding & Line Endings: UTF-8 text (\n or \r\n line endings).
-- Comments & Blank Lines: Lines that are empty or start with # (after trimming leading whitespace) are ignored during Pass 2 line scanning.
-- Quotes & Escapes: Argument values commonly use double quotes ("...") or single quotes ('...'). Escape sequences such as \n and \t are normalized into newlines and tabs when loading values.
-- Two-Pass Ingestion (load_menu_config):
-  1. Pass 1 (McfgScanner): Scans profile identity, :Menu. declarations, and :Item. declarations along with their shortcuts and actions into menu_registry.
-  2. Pass 2 (Line Scanner): Walks lines to match :Menu. and :Item. contexts and attach :SubItem. entries, :Shortcut. metadata, and :Action. -> targets onto MCFGItem.sub_items.
+- Filename Safety: load_menu_config rejects filenames containing "..", "/", or "\\".
+- Encoding & Line Endings: UTF-8 text scanned line-by-line via lines() and trimmed per line.
+- Ignored Lines: Empty lines, "#" comment lines, and lines starting with ":IaML." or ":Profile." are skipped during menu construction.
+- Quotes & Escapes: Arguments pass through unquote_mcfg_arg and trim_matches('"'); :Action. -> values also pass through normalize_mcfg_value.
+- Workbench Display & Sync:
+  - Composer Matrix (#editor-input) pairs with a synchronized highlight layer (#editor-highlight) via syncEditor() and syncScroll() across themes and file types (.iaml, .guide, .mcfg, .rs, .js, .html).
+  - Canvas Viewer (#canvas-output) renders HTML output with linkifyEscapedText for http://, https://, iatp://, and future iatps:// URIs, and records human-readable timing telemetry ([Timing X sec] or [Timing X min Y sec]).
+
+Example Header & Comment Rules:
+:IaML.MenuConfig.Profile.
+:Profile.Identity. "05_Ops_Diagnostics"
+# Lines starting with '#' or ':IaML.' / ':Profile.' are ignored during menu construction.
 
 :Guide.Link. Label="Contents (MAIN)" Target="MAIN"
 :Guide.Link. Label="Next: 2. Syntax Notation" Target="NOTATION"
@@ -45,6 +51,12 @@ In this specification:
 - <string> denotes a text label, identifier, file path, or template payload.
 - [...] denotes an optional element, attribute, or argument.
 - | separates alternative forms or payload fields.
+- {{PLACEHOLDER}} denotes a runtime token expanded by expandMenuTemplate or System.Shell resolution.
+
+Notation Examples:
+- :Guide.Open. "<GuideFile.guide>"
+- :ZorroV.MCP. "<binary_path>|<json_rpc_line>"
+- :SubMenu.Dynamic. "<invoke_cmd>|:<ActionVerb>."
 
 :Guide.Link. Label="Previous: 1. Overview" Target="OVERVIEW"
 :Guide.Link. Label="Next: 3. Structural Elements" Target="ELEMENTS"
@@ -53,35 +65,60 @@ In this specification:
 :Guide.Node. Id="ELEMENTS" Title="3. Document & Structural Elements" Prev="NOTATION" Next="MODIFIERS" Toc="MAIN"
 3.1 :IaML.MenuConfig.Profile. (Document Header Element)
   Syntax: :IaML.MenuConfig.Profile.
-  Purpose: Marks the start of an IaML MenuConfig profile document.
+  Purpose: Marks the start of an IaML MenuConfig profile document (skipped during menu item assembly).
   Attributes: None.
   Content Model: Followed by profile identity metadata and one or more :Menu. sections.
+  Example:
+    :IaML.MenuConfig.Profile.
 
 3.2 :Profile.Identity. (Profile Metadata Element)
   Syntax: :Profile.Identity. "<profile_name>"
-  Purpose: Declares the human- or tool-readable identifier for the .mcfg profile.
-  Attributes / Arguments: <profile_name> (Required, quoted string), e.g., "IaOS-WB_Menu_Editing".
-  Runtime Notes: Emitted as McfgEvent::ProfileIdentity during Pass 1 scanning.
+  Purpose: Declares the human- or tool-readable identifier for the .mcfg profile (skipped during menu item assembly).
+  Attributes / Arguments: <profile_name> (Required, quoted string), e.g., "05_Ops_Diagnostics" or "01_IaML_Core_Architect".
+  Example:
+    :Profile.Identity. "05_Ops_Diagnostics"
 
 3.3 :Menu. (Top-Level / Hierarchical Menu Element)
   Syntax: :Menu. "<menu_path_or_label>"
-  Purpose: Defines a menu group in the runtime menu bar (#mcfg-runtime-menus).
+  Purpose: Defines or re-selects a menu group in menu_registry (keyed by <menu_path_or_label> via menu_map) and renders in #mcfg-runtime-menus.
   Attributes / Arguments: <menu_path_or_label> (Required, quoted string). Supports > path delimiters (e.g., "Guides > Manuals") to build nested branch nodes in buildMenuTree.
-  Content Model: Contains zero or more :Item. elements.
+  Content Model: Contains zero or more :Item. and :SpacerLine. elements; resets active_item_idx and in_subitem.
+  Examples:
+    :Menu. "File & Ops"
+    :Menu. "Ollama Shell"
+    :Menu. "iatp://IaML"
 
 3.4 :Item. (Menu Item Element)
   Syntax: :Item. "<item_label>"
-  Purpose: Defines an entry inside the active :Menu.. Can act as a direct action button, a visual separator, or a flyout sub-menu trigger when followed by :SubItem. elements.
+  Purpose: Defines an entry inside the active :Menu. and sets active_item_idx; exits sub-item mode (in_subitem = false).
   Attributes / Arguments: <item_label> (Required, quoted string).
   Separator Convention: Labels that are empty or consist of three or more separator characters (-, ─, ═)—or have action_value === "spacer"—render as a horizontal divider (.mcfg-sep).
-  Content Model: Optional :Shortcut., optional :Action. ->, and zero or more :SubItem. elements.
-  Authoring Note: If an :Item. is intended to open a flyout sub-menu (:SubItem.), avoid placing a direct :Action. -> on the parent :Item. itself unless you want a parent action present; pure sub-menu headers should rely on their :SubItem. children.
+  Content Model: Optional :Shortcut., optional :Action. ->, and zero or more :SpacerLine. or :SubItem. elements.
+  Examples:
+    :Item. "Load Document..."
+    :Item. "ZorroV Bus"
+    :Item. "Select Active Model (requester)"
 
-3.5 :SubItem. (Nested Flyout Sub-Menu Item Element)
+3.5 :SpacerLine. (Explicit Menu / Sub-Menu Divider Element)
+  Syntax: :SpacerLine.
+  Purpose: Inserts a separator entry (label: "---", action_type: "Spacer", action_value: "spacer") into the active :Menu. items or, when in_subitem is true, into the active :Item. sub_items. Sets in_subitem = false.
+  Example:
+    :Item. "Check Loaded Models (ollama ps)"
+    :Shortcut. "Ctrl+O"
+    :Action. -> :System.Shell. "ollama ps"
+    :SpacerLine.
+
+3.6 :SubItem. (Nested Flyout Sub-Menu Item Element)
   Syntax:   :SubItem. "<subitem_label>"
-  Purpose: Adds a child entry to the sub_items list of the preceding :Item.. When an :Item. has one or more :SubItem. entries, the parent item renders as a sub-menu trigger (▸) in .mcfg-sub-trigger styling and opens a flyout menu (ul.mcfg-submenu).
-  Attributes / Arguments: <subitem_label> (Required, quoted string).
-  Content Model: Optional :Shortcut. and optional :Action. -> scoped to that :SubItem..
+  Purpose: Appends a non-empty child entry to the active :Item.'s sub_items list and sets in_subitem = true. Renders as a flyout trigger (▸) with ul.mcfg-submenu on hover or click.
+  Attributes / Arguments: <subitem_label> (Required, quoted string; blank labels are ignored).
+  Content Model: Optional :Shortcut. and optional :Action. -> scoped to that sub-item (until another :SubItem., :Item., :SpacerLine., or :Menu.).
+  Example:
+    :Item. "ZorroV Bus"
+    :SubItem. "Refresh Models"
+    :Action. -> :ZorroV.Hotplug. "models"
+    :SubItem. "Refresh Menus"
+    :Action. -> :ZorroV.Hotplug. "menus"
 
 :Guide.Link. Label="Previous: 2. Syntax Notation" Target="NOTATION"
 :Guide.Link. Label="Next: 4. Item Modifiers" Target="MODIFIERS"
@@ -90,18 +127,24 @@ In this specification:
 :Guide.Node. Id="MODIFIERS" Title="4. Item & Sub-Item Modifiers" Prev="ELEMENTS" Next="ACTIONS" Toc="MAIN"
 4.1 :Shortcut. (Keybinding Hint Attribute)
   Syntax: :Shortcut. "<key_combination>"
-  Purpose: Specifies a shortcut label displayed on the right side of the menu button (e.g., "Ctrl+O", "Ctrl+Shift+S").
-  Attributes / Arguments: <key_combination> (Required, quoted string).
+  Purpose: Attaches a shortcut label to the current sub-item (if in_subitem is true) or to the active :Item. (otherwise), displayed on the right side of the menu button.
+  Attributes / Arguments: <key_combination> (Required, quoted string), e.g., "Ctrl+L", "Ctrl+S", "Ctrl+O", "Ctrl+W".
+  Example:
+    :Item. "Save Document"
+    :Shortcut. "Ctrl+S"
+    :Action. -> :saveEditorFileNative(false). "."
 
 4.2 :Action. -> (Action Binding Clause)
   Syntax:
-    :Action. -> :<ActionVerb>. [ "<action_value>" ]
-  or for direct native helper invocations:
-    :Action. -> :<helperName>([<args>]) [ "<default_dir_or_arg>" ]
-  Purpose: Binds an executable command, template insertion, prompt dispatch, guide viewer launch, shell command, or ZorroV operation to an :Item. or :SubItem..
-  Action Verb & Value:
-  - Action Verb: Normalized by stripping leading/trailing colons and trailing periods (e.g., :TextInsert. normalizes to TextInsert).
-  - Action Value: Optional payload string following the verb (supports \n and \t escape normalization).
+    :Action. -> :<ActionVerb>. "<action_value>"
+  or without a payload:
+    :Action. -> :<ActionVerb>.
+  Purpose: Splits the trimmed remainder on the first space (' ') into action_type and action_value (normalized via unquote_mcfg_arg + normalize_mcfg_value) and attaches it to the current sub-item (if in_subitem is true) or to the active :Item. (otherwise).
+  Authoring Tip: Always include a space between the action verb and a payload string so split_once(' ') separates action_type from action_value cleanly.
+  Examples:
+    :Action. -> :ZorroV.ModelRequester.
+    :Action. -> :Ollama.PingActive.
+    :Action. -> :System.Shell. "curl -s http://127.0.0.1:11434/api/tags"
 
 :Guide.Link. Label="Previous: 3. Structural Elements" Target="ELEMENTS"
 :Guide.Link. Label="Next: 5. Action Verbs & Helpers" Target="ACTIONS"
@@ -109,59 +152,88 @@ In this specification:
 
 :Guide.Node. Id="ACTIONS" Title="5. Action Verbs & Native Helpers" Prev="MODIFIERS" Next="EXAMPLE" Toc="MAIN"
 5.1 Editor & File Actions
-- :loadEditorFileNative(). : Opens the native file picker to load a file into the Composer Matrix (#editor-input). Payload: Optional starting directory/path string (e.g., "menus").
-- :saveEditorFileNative(false). : Saves the current Composer Matrix buffer to its active path, or opens the save dialog if no path is set yet. Payload: Optional suggested directory/path string (e.g., "menus").
-- :saveAsEditorFileNative(true). : Forces the native Save As dialog to write the Composer Matrix buffer to a chosen path. Payload: Optional suggested directory/path string (e.g., "menus").
+- :loadEditorFileNative(). / :File.Load. : Opens the native file picker to load a file into the Composer Matrix (#editor-input) and refreshes #editor-highlight via syncEditor(). Payload: Optional starting directory/path string (e.g., "." or "menus").
+  Example: :Action. -> :loadEditorFileNative(). "."
+- :saveEditorFileNative(false). / :File.Save. : Saves the current Composer Matrix buffer to its active path, or opens the save dialog if no path is set yet. Payload: Optional suggested directory/path string.
+  Example: :Action. -> :saveEditorFileNative(false). "."
+- :saveAsEditorFileNative(true). / :saveAsEditorFileNative(true). / :File.SaveAs. : Forces the native Save As dialog to write the Composer Matrix buffer to a chosen path. Payload: Optional suggested directory/path string.
+  Example: :Action. -> :saveAsEditorFileNative(true). "."
 
 5.2 Composer Matrix & Model Actions
-- :TextInsert. : Expands template placeholders and inserts/replaces text in the Composer Matrix (#editor-input) without sending to the model. Payload: Template string (supports \n, \t, and template placeholders).
-- :RunPrompt. : Expands the template into the Composer Matrix and dispatches it through the execution pipeline (executeInput). Payload: Prompt or .iaml envelope template string.
-- :AiOS.ModelSwap. / :Ia.ModelSwap. : Switches the active model selection (#model-selector) and logs the change to the Human Stream. Payload: Model identifier string.
+- :TextInsert. : Expands template placeholders and inserts/replaces text in the Composer Matrix (#editor-input) without sending to the model, then calls syncEditor(). Supports empty payload, ":LAST_SHELL_OUTPUT", or {{LAST_SHELL_OUTPUT}} to pull captured shell output.
+  Examples:
+    :Action. -> :TextInsert. "{{LAST_SHELL_OUTPUT}}"
+    :Action. -> :TextInsert. "{{ACTIVE_MODEL}}"
+- :RunPrompt. : Expands the template into the Composer Matrix and dispatches it through the execution pipeline (executeInput).
+  Example: :Action. -> :RunPrompt. "::System.Context.\n  :Ia.Doc.Head.\n    :Title. 'IATP/1.0 Transport & Containment Audit'\n    :TargetModel. '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.eHum.\n      {{Cursor:Selection}}\n    :eIa.eHum.\n    :Ia.Inst.\n      Check :RouteTo.<Lane>. -> :Burst. <len> -> :Burst. 0 -> :eBurst. framing.\n    :eIa.Inst.\n  :eIa.Doc.Body.\n:eSystem.Context."
+- :AiOS.ModelSwap. / :Ia.ModelSwap. : Updates the active session model and #model-selector, and logs the change to the Human Stream.
+- :ZorroV.ModelRequester. / :SelectModelRequester. : Opens the SelectModelRequester modal to scan endpoints, ping models, and set the active session model.
+  Example: :Action. -> :ZorroV.ModelRequester.
+- :Ollama.PingActive. / :Ollama.FastPingActive. : Pings the active model (opening SelectModelRequester if none is active) and appends formatted output with linkified URLs to the Canvas Viewer.
+  Example: :Action. -> :Ollama.PingActive.
 
 Workflow Note on Composer Matrix vs. Direct Dispatch:
-Use :TextInsert. when you want a complete .iaml document placed into the Composer Matrix so you can inspect or fill in :Ia.eHum. before sending. Use :RunPrompt. only when immediate dispatch is desired.
+Use :TextInsert. when you want a complete .iaml document or iatp:// frame placed into the Composer Matrix so you can inspect or fill in :Ia.eHum. before sending. Use :RunPrompt. when you want immediate dispatch through executeInput.
 
 5.3 Guide, Shell, and ZorroV Actions
 - :Guide.Open. : Opens or focuses the IaMLGuide viewer window at the specified guide and optional node. Payload: "<GuideFile.guide>" or "<GuideFile.guide>#<NodeId>" / "<GuideFile.guide>|<NodeId>".
-- :System.Shell. / :SystemShell. : Executes a shell command in the workspace root directory and prints output or errors to the Canvas Viewer. Payload: Shell command string (e.g., "explorer menus").
-- :Zorro.Hotplug. / :ZorroV.Hotplug. / :ZorroV. : Inspects a workspace folder/path or runs a stdio JSON-RPC payload against a target binary. Payload: "<relative_path>" or "<binary_path>|<json_rpc_payload>".
-- :ZorroV.MCP. : Runs an MCP stdio tool binary with a JSON-RPC request line and displays the structured result in the Canvas Viewer. Payload: "<binary_path>|<json_rpc_line>".
-- :SubMenu.Dynamic. / :SubMenu. : Invokes a Tauri command to list entries and renders quick-action buttons in the Canvas Viewer. Payload: "<invoke_cmd>|:<ActionVerb>." (defaults to list_iaml_guides|:Guide.Open.).
+  Example: :Action. -> :Guide.Open. "IaOS_MenuConfig Specification.guide"
+- :System.Shell. / :SystemShell. : Resolves model/shell placeholders, executes a shell command, attaches timing telemetry, and prints linkified output or errors to the Canvas Viewer.
+  Examples:
+    :Action. -> :System.Shell. "ollama ps"
+    :Action. -> :System.Shell. "curl -s http://127.0.0.1:11434/api/tags"
+    :Action. -> :System.Shell. "git -C D:\\iatp-iaml\\src-tauri status -s"
+- :Zorro.Hotplug. / :ZorroV.Hotplug. / :ZorroV. : Inspects a workspace folder/target ("models", "menus", "IaMLGuides", "learning") or runs a stdio JSON-RPC payload against a target binary, rendering results to diagnostics and Canvas Viewer.
+  Example: :Action. -> :ZorroV.Hotplug. "models"
+- :ZorroV.MCP. : Runs an MCP stdio tool binary with a JSON-RPC request line and displays the linkified result in the Canvas Viewer.
+  Examples:
+    :Action. -> :ZorroV.MCP. "./tools/mcp_echo.exe|{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":{}}"
+    :Action. -> :ZorroV.MCP. "./tools/mcp_test_hang.cmd|{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/list\",\"params\":{}}"
+- :SubMenu.Dynamic. / :SubMenu. : Invokes a Tauri command to list entries and renders quick-action buttons in the Canvas Viewer.
+  Example: :Action. -> :SubMenu.Dynamic. "list_iaml_guides|:Guide.Open."
 
 :Guide.Link. Label="Previous: 4. Item Modifiers" Target="MODIFIERS"
 :Guide.Link. Label="Next: 6. Placeholders & Example" Target="EXAMPLE"
 :eGuide.Node.
 
-:Guide.Node. Id="EXAMPLE" Title="6. Template Placeholders & Complete Example" Prev="ACTIONS" Next="MAIN" Toc="MAIN"
-Template Placeholders in expandMenuTemplate:
+:Guide.Node. Id="EXAMPLE" Title="6. Template Placeholders, Runtime Output & Complete Example" Prev="ACTIONS" Next="MAIN" Toc="MAIN"
+Template Placeholders in expandMenuTemplate & System.Shell:
 - {{Cursor:Selection}} : Replaces the placeholder with the currently selected text in #editor-input and positions the cursor right after the inserted selection.
 - {{SELECTION}} : Inserts the currently highlighted text from #editor-input without moving the cursor marker.
-- {{ACTIVE_MODEL}} : Inserts the currently selected model name from #model-selector (falling back to "local-llm").
+- {{ACTIVE_MODEL}} / {{selected_model}} : Inserts the active session model name (falling back to #model-selector or "unknown-model").
+- {{LAST_SHELL_OUTPUT}} : Inserts the latest captured shell output from get_last_shell_output.
+- <SelectModelRequester> / {{MODEL_REQUESTER}} : Prompts via SelectModelRequester before executing a shell command and substitutes the chosen model name.
 
-Complete Annotated Example:
+Complete Annotated Example (Adapted From 05_Ops_Diagnostics.mcfg):
 :IaML.MenuConfig.Profile.
-:Profile.Identity. "IaOS-WB_Menu_Editing"
+:Profile.Identity. "05_Ops_Diagnostics_Sample"
 
-:Menu. "File Ops"
-  :Item. "Load .mcfg from menus/..."
-    :Shortcut. "Ctrl+O"
-    :Action. -> :loadEditorFileNative(). "menus"
+:Menu. "File & Ops"
+  :Item. "Load Document..."
+    :Shortcut. "Ctrl+L"
+    :Action. -> :loadEditorFileNative(). "."
 
-  :Item. "Guides & Manuals"
-    :SubItem. "Open MenuConfig Authoring Guide"
-      :Action. -> :Guide.Open. "IaOS_MenuConfig Editing.guide"
-    :SubItem. "Open IaML QuickStart Guide"
-      :Action. -> :Guide.Open. "IaML_QuickStart.guide"
+  :Item. "ZorroV Bus"
+    :SubItem. "Refresh Models"
+      :Action. -> :ZorroV.Hotplug. "models"
+    :SubItem. "Refresh Menus"
+      :Action. -> :ZorroV.Hotplug. "menus"
 
-  :Item. "---"
+  :SpacerLine.
 
-  :Item. "Save .mcfg to menus/"
-    :Shortcut. "Ctrl+S"
-    :Action. -> :saveEditorFileNative(false). "menus"
+  :Item. "MCP Ops"
+    :SubItem. "MCP Echo Healthcheck"
+      :Action. -> :ZorroV.MCP. "./tools/mcp_echo.exe|{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":{}}"
 
-:Menu. "MCFG Lint & Docs"
-  :Item. "Insert Audit Envelope into Composer"
-    :Action. -> :TextInsert. "::System.Context.\n  :Ia.Doc.Head.\n    :Title. 'MCFG Syntax & Escaping Audit'\n    :TargetModel. '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.eHum.\n      {{Cursor:Selection}}\n    :eIa.eHum.\n    :Ia.Inst.\n      Audit the .mcfg profile in :Ia.eHum. for escaping, quoting, sub-menu structure, and action verbs.\n    :eIa.Inst.\n  :eIa.Doc.Body.\n:eSystem.Context."
+:Menu. "iatp://IaML"
+  :Item. "Insert iatp:// URI & T-Pipe Frame"
+    :Action. -> :TextInsert. "iatp://Kununurra.Museum.glam.au/exec/Kununurra.Museum/eHum?input=probe\n\n:RouteTo.khs.Collection.Photos.\n:Burst. 48\n{{Cursor:Selection}}0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF\n:Burst. 0\n:eBurst."
+
+  :Item. "Insert ZorroBridge (OnDemand + Idle_TTL)"
+    :Action. -> :TextInsert. "::System.Context.\n  :IaML.Document.\n    :IaML.Head.\n      :Ia.Identity. 'iatp://Kununurra.Museum.glam.au/'\n      :Ia.ModelTarget. '{{ACTIVE_MODEL}}'\n    :eIaML.Head.\n    :IaML.Body.\n      :Ia.MsgPort. Name='zorro_mcp_port'\n        :Ia.ZorroBridge. TargetPort='57027' OnDemand='true' Idle_TTL='60'\n          ./tools/mcp_echo.exe\n        :eIa.ZorroBridge.\n      :eIaML.MsgPort.\n      :Ia.eHum.\n        {{Cursor:Selection}}\n      :eIa.eHum.\n    :eIaML.Body.\n  :eIaML.Document.\n:eSystem.Context."
+
+  :Item. "Test T-Pipe, Dodo Guard & ZeroCycleDrop"
+    :Action. -> :RunPrompt. "::System.Context.\n  :Ia.Doc.Head.\n    :Title. 'IATP/1.0 Transport & Containment Audit'\n    :TargetModel. '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.eHum.\n      {{Cursor:Selection}}\n    :eIa.eHum.\n    :Ia.Inst.\n      Test and audit the selection against IATP/1.0 (draft-00/01/02) for :RouteTo., :Burst., Dodo Guard, and ZeroCycleDrop.\n    :eIa.Inst.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
 :Guide.Link. Label="Return to Contents (MAIN)" Target="MAIN"
 :Guide.Link. Label="Previous: 5. Action Verbs & Helpers" Target="ACTIONS"

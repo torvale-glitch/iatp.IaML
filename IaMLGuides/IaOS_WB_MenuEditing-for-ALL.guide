@@ -2,17 +2,21 @@
 :Guide.Title. Value="All Menus are Fully User Configurable"
 :Guide.Root. Node="MAIN"
 
-:Guide.Node. Id="MAIN" Title="Welcome to Menu Editing" Prev="MAIN" Next="SYNTAX" Toc="MAIN"
+:Guide.Node. Id="MAIN" Title="Welcome to Menu Editing" Prev="MAIN" Next="MAIN" Toc="MAIN"
+Welcome to Menu Editing — IaOS Workbench
 
-All menus are fully user configurable - Go to the /menus/ folder and read documentation. Create your own Menus. (Inspired from menuconfigs I wrote in the 1990s for Andrew Guthrie's EdHT, a HyperText editor for the Amiga, which he coded in Blitz Basic on an A1200/060 - The menuconfigs were much like these that I worked on c1994-1998 with HTML4.0 compliant menus created from the W3C specifications, showing code one colour and text a different colour. You can hot-swap to ANY Menuconfig via the Dropdown.
- 
- Edit.mcfg > Save > Swap Menu back to Edit(.mcfg) menu and your edited changes will be available. 
- 
-(Have another read and try it out - Just load one of the MsnuConfig.cfg files to see how it is done, then write your own. :^)
- 
-:Guide.Link. Label='See Architecture Reference' Target='MAIN' Guide='IaML_Architecture_Reference.guide'"Return to MAIN" Target="MAIN"
-:Guide.Link. Label='IaOS MenuConfig Editing' Target='MAIN' Guide='IaOS_MenuConfig Editing.guide'"IaOS Menu Editing" Target="MAIN"
-:Guide.Link. Label='IaOS MenuConfig Specs.' Target='MAIN' Guide='IaOS_MenuConfig Specification.guide'"IaOS Menu Specs." Target="MAIN"
-:Guide.Link. Label='IaOS Menu Editing' Target='MAIN' Guide='IaOS-WB_Menu_Editing.guide'"IaOS Menu Editing" Target="MAIN"
+Every menu in IaOS Workbench is user configurable. Head into the /menus/ folder, inspect the existing profiles and guides, and craft menus tailored to your own workflow.
+
+The roots of this approach go back to the mid-1990s (c. 1994–1998), writing menu configurations for Andrew Guthrie's EdHT—a HyperText editor for the Amiga coded in Blitz Basic on an A1200/060—alongside W3C HTML 4.0-era menu work that separated code and text into distinct colors. Today, that same spirit lives on in hot-swappable .mcfg profiles and color-coded editing.
+
+Quick Hot-Swap Workflow:
+1. Edit your .mcfg profile and save it.
+2. Switch to another .mcfg profile in the top MenuSelect dropdown, then switch back to your edited profile to reload and inspect your changes.
+3. Load one of the existing .mcfg files first to see the pattern in action, then build your own. :^)
+
+Related Guides:
+:Guide.Link. Label="IaOS MenuConfig Editing for ALL" Target="MAIN" Guide="IaOS_WB_MenuEditing-for-ALL.guide"
+:Guide.Link. Label="IaOS MenuConfig Editing" Target="MAIN" Guide="IaOS_MenuConfig Editing.guide"
+:Guide.Link. Label="IaOS MenuConfig Specs." Target="MAIN" Guide="IaOS_MenuConfig Specification.guide"
 
 :eGuide.Node.

@@ -1,0 +1,145 @@
+   <CODE BEGINS>
+
+   <!ELEMENT :IaML.Document. ( :IaML.Head., :IaML.Body. )>
+
+   <!ELEMENT :IaML.Head. (
+
+       :Ia.Identity.,
+
+       :Ia.Token.?,
+
+       :Ia.ModelTarget.?,
+
+       :Ia.Security.Profile.?,
+
+       :Ia.Univ.Global.Vars.?
+
+   )>
+
+
+
+   <!ELEMENT :Ia.Identity. (#PCDATA)>
+
+   <!ELEMENT :Ia.Token. (#PCDATA)>
+
+   <!ELEMENT :Ia.ModelTarget. (#PCDATA)>
+
+
+
+   <!ELEMENT :Ia.Univ.Global.Vars. (
+
+       :Var.Payload_Type.?,
+
+       :Var.Source_Protocol.?,
+
+       :Var.Env_Locale.?,
+
+       :Var.Active_Package.?
+
+   )>
+
+   <!ELEMENT :Var.Payload_Type. (#PCDATA)>
+
+   <!ELEMENT :Var.Source_Protocol. (#PCDATA)>
+
+   <!ELEMENT :Var.Env_Locale. (#PCDATA)>
+
+   <!ELEMENT :Var.Active_Package. (#PCDATA)>
+
+
+
+   <!ELEMENT :Ia.Security.Profile. (
+
+       :Ia.Security.Supervisor.?,
+
+       :Ia.Security.KillSwitch.*
+
+   )>
+
+   <!ATTLIST :Ia.Security.Profile.
+
+             Level (Level_ZeroTrust | Level_Standard)
+
+             "Level_ZeroTrust">
+
+
+
+   <!ELEMENT :Ia.Security.Supervisor. (#PCDATA)>
+
+   <!ATTLIST :Ia.Security.Supervisor.
+
+             Target_Agent CDATA #REQUIRED
+
+             Intervention_Mode (Log_Only | RealTime_KillSwitch)
+
+             "RealTime_KillSwitch">
+
+
+
+   <!ELEMENT :Ia.Security.KillSwitch. EMPTY>
+
+   <!ATTLIST :Ia.Security.KillSwitch.
+
+             Action (ZeroCycleDrop | Memory_Wipe | Sandbox_Lock)
+
+             #REQUIRED>
+
+
+
+   <!ELEMENT :IaML.Body. ( :Ia.MsgPort.*, :Ia.Service.*, :Ia.Crew.? )>
+
+
+
+   <!ELEMENT :Ia.MsgPort. ( :Ia.Pipe.*, :Ia.Action.*,
+
+                            :Ia.ZorroBridge.* )>
+
+   <!ATTLIST :Ia.MsgPort. Name ID #REQUIRED>
+
+
+
+   <!ELEMENT :Ia.Pipe. ( #PCDATA | :Ia.Action. | :Ia.Trigger. )*>
+
+   <!ATTLIST :Ia.Pipe. Type (MachineStream | HumanStream |
+
+                             MultiAgentStream) #REQUIRED>
+
+
+
+   <!ELEMENT :Ia.Trigger. EMPTY>
+
+   <!ATTLIST :Ia.Trigger. Format CDATA #IMPLIED>
+
+
+
+   <!ELEMENT :Ia.Action. (#PCDATA)>
+
+   <!ATTLIST :Ia.Action. Type CDATA #IMPLIED>
+
+
+
+   <!ELEMENT :Ia.ZorroBridge. (#PCDATA)>
+
+   <!ATTLIST :Ia.ZorroBridge.
+
+             TargetPort CDATA #REQUIRED
+
+             OnDemand (true | false) "true"
+
+             Idle_TTL CDATA #IMPLIED>
+
+
+
+   <!ELEMENT :Ia.Service. (#PCDATA)>
+
+   <!ATTLIST :Ia.Service. SystemHook CDATA #REQUIRED>
+
+
+
+   <!ELEMENT :Ia.Crew. ( :Ia.Role.+, :Ia.Delegate.* )>
+
+   <!ELEMENT :Ia.Role. (#PCDATA)>
+
+   <!ELEMENT :Ia.Delegate. (#PCDATA)>
+
+   <CODE ENDS>

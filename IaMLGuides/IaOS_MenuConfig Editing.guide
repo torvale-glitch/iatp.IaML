@@ -3,15 +3,15 @@
 :Guide.Root. Node="MAIN"
 
 :Guide.Node. Id="MAIN" Title="MenuConfig (.mcfg) Quick Reference" Prev="MAIN" Next="SYNTAX" Toc="MAIN"
-IaML MenuConfig (.mcfg) Authoring & Editing Guide
+IaML MenuConfig (.mcfg) Authoring & Editing Guide (Rev 2026-12-10)
 
-Menu profiles live in <root>/menus/*.mcfg and define hot-swappable top menus, items, keyboard shortcuts, and actions parsed by McfgScanner[cite: 1, 3].
+Menu profiles live in <app_root>/menus/*.mcfg and define hot-swappable top menus, items, spacers, flyout sub-items, keyboard shortcuts, and actions parsed by load_menu_config and rendered by the IaOS Workbench.
 
 Quick Navigation:
-- SYNTAX: Profile structure, menus, items, shortcuts, and actions
-- CODES: All available directives, action codes, and prompt/path placeholders
-- EXAMPLES: Copy-paste .mcfg examples (guides, prompts, ZorroV, dynamic lists)
-- EDITING: Safe editing rules, escaping, and troubleshooting
+- SYNTAX: Profile structure, menus, items, spacers, sub-items, shortcuts, and actions
+- CODES: Directives, action codes, and prompt/shell/editor placeholders
+- EXAMPLES: Copy-paste .mcfg examples (guides, sub-menus, prompts, shell, MCP, ZorroV, dynamic lists)
+- EDITING: Safe editing rules, quoting/escaping, and troubleshooting
 
 :Guide.Link. Label="1. Syntax & Structure" Target="SYNTAX"
 :Guide.Link. Label="2. All Directives & Action Codes" Target="CODES"
@@ -22,7 +22,7 @@ Quick Navigation:
 :Guide.Node. Id="SYNTAX" Title="Syntax & Structure" Prev="MAIN" Next="CODES" Toc="MAIN"
 Core .mcfg Structure
 
-Every profile starts with header directives, followed by one or more :Menu. sections and :Item. blocks[cite: 3]:
+Every profile starts with header directives, followed by one or more :Menu. sections, :Item. blocks, :SpacerLine. dividers, and optional :SubItem. flyout entries:
 
   :IaML.MenuConfig.Profile.
   :Profile.Identity. "Profile_Name"
@@ -30,12 +30,18 @@ Every profile starts with header directives, followed by one or more :Menu. sect
   :Menu. "Top Menu Label"
   :Item. "Action Label"
   :Shortcut. "Ctrl+Alt+K"
-  :Action. -> :Command. "argument_or_template"
+  :Action. -> :TextInsert. "{{Cursor:Selection}}"
+
+  :Item. "Sub-Menu Group"
+  :SubItem. "Nested Action"
+  :Action. -> :Guide.Open. "IaML_QuickStart.guide"
+  :SpacerLine.
 
 Rules:
-- Keep :Menu. names unique within a file so sections do not collide[cite: 3].
-- Avoid duplicate keyboard shortcuts (such as repeating Ctrl+H across multiple items)[cite: 3].
-- Use valid quotes and closing periods on directives; avoid unclosed blocks or mixing two directives on one line[cite: 3].
+- Keep :Menu. names distinct within a profile so sections do not unintentionally merge in menu_map.
+- Avoid duplicate keyboard shortcuts across items in the same profile.
+- Use valid quotes and closing periods on directives; avoid unclosed blocks or mixing two directives on one line.
+- Leave a space between :Action. -> :<Verb>. and its payload string so split_once(' ') separates verb and value cleanly.
 
 :Guide.Link. Label="Next: All Directives & Action Codes" Target="CODES"
 :Guide.Link. Label="Back to MAIN" Target="MAIN"
@@ -44,62 +50,77 @@ Rules:
 :Guide.Node. Id="CODES" Title="All Directives, Action Codes & Placeholders" Prev="SYNTAX" Next="EXAMPLES" Toc="MAIN"
 Profile & Menu Directives
 
-  :IaML.MenuConfig.Profile.       Marks the start of an IaML menu configuration file[cite: 3]
-  :Profile.Identity. "..."      Profile identifier name[cite: 3]
-  :Menu. "..."                  Starts a top-level menu group[cite: 3]
-  :Item. "..."                  Adds a selectable menu item under the current :Menu.[cite: 3]
-  :Shortcut. "..."              Optional keyboard shortcut bound to the preceding :Item.[cite: 3]
-  :Action. -> :Code. "..."      Binds an action code and value to the preceding :Item.[cite: 3]
+  :IaML.MenuConfig.Profile.              Marks the start of an IaML menu configuration file
+  :Profile.Identity. "..."             Profile identifier name
+  :Menu. "..."                         Starts or selects a top-level menu group (supports > hierarchy)
+  :Item. "..."                         Adds a menu item under the active :Menu. (exits sub-item mode)
+  :SubItem. "..."                      Adds a flyout sub-item under the active :Item. (enters sub-item mode)
+  :SpacerLine.                         Inserts a horizontal divider into the current menu or sub-item list
+  :Shortcut. "..."                     Optional shortcut hint bound to the current :SubItem. or :Item.
+  :Action. -> :Code. "..."             Binds an action verb and value to the current :SubItem. or :Item.
 
 Action Codes Used in Workbench & Profiles
 
-  :Guide.Open. "<file>"          Opens a *.guide file in IaMLGuide Viewer (supports optional #NODE anchor, e.g. "IaML_QuickStart.guide#SYNTAX")
-  :RunPrompt. "<iaml_text>"     Sends a structured IaML prompt payload to the active model/runner[cite: 3]
-  :TextInsert. "<iaml_text>"    Inserts a template/prompt block into the active editor/cursor context[cite: 3]
-  :SystemShell. "<cmd>"         Runs a shell/system command relative to the workspace root (e.g. "explorer IaMLGuides")
-  :ZorroV.Hotplug. "<target>"   Inspects a workspace folder or dispatches a |-delimited hotplug payload
-  :SubMenu.Dynamic. "<cmd>|:Guide.Open."  Planned/UI-driven dynamic submenu trigger to populate a live list from a listing command (such as list_iaml_guides)[cite: 1, 3]
+  :Guide.Open. "<file>"                 Opens a *.guide file in IaMLGuide Viewer (supports optional #NODE or |NODE)
+  :RunPrompt. "<iaml_text>"            Expands a template into Composer Matrix and runs executeInput
+  :TextInsert. "<iaml_text>"           Inserts/expands text into Composer Matrix (#editor-input) and syncs highlight
+  :System.Shell. "<cmd>"               Runs a shell command relative to the workspace root and prints output to Canvas
+  :ZorroV.Hotplug. "<target>"          Inspects a workspace folder/bus target or runs a stdio JSON-RPC payload
+  :ZorroV.MCP. "<bin>|<json_rpc>"      Runs an MCP stdio tool with a JSON-RPC line and logs output to Canvas
+  :ZorroV.ModelRequester.              Opens SelectModelRequester to scan hosts, ping models, and set active model
+  :Ollama.PingActive.                  Pings the currently active model and prints output to Canvas
+  :SubMenu.Dynamic. "<cmd>|:Verb."      Runs a listing command (e.g. list_iaml_guides) and renders action buttons
+  :loadEditorFileNative(). "<dir>"     Opens native file picker to load a file into Composer Matrix
+  :saveEditorFileNative(false). "<dir>" Saves Composer Matrix to active path (or prompts if unset)
+  :saveAsEditorFileNative(true). "<dir>" Forces Save As dialog for Composer Matrix content
 
 Template & Escaping Tokens
 
-  {{SELECTION}}                 Injects currently highlighted text in prompt/insert templates[cite: 3]
-  {{CURSOR}}                    Injects current cursor position in insert templates[cite: 3]
-  \n and \t                     Normalized into newlines and tabs when loaded by load_menu_config[cite: 1]
+  {{Cursor:Selection}}                 Replaces token with selected text and places cursor right after selection
+  {{SELECTION}}                        Inserts currently selected text without moving the cursor marker
+  {{ACTIVE_MODEL}} / {{selected_model}} Injects active session model name
+  {{LAST_SHELL_OUTPUT}}                Injects most recent captured shell output (or ":LAST_SHELL_OUTPUT" in TextInsert)
+  <SelectModelRequester>               Prompts model picker during System.Shell execution and inserts chosen model
+  \n and \t                            Normalized into newlines and tabs when loaded
 
 :Guide.Link. Label="Next: Working .mcfg Examples" Target="EXAMPLES"
 :Guide.Link. Label="Previous: Syntax & Structure" Target="SYNTAX"
 :eGuide.Node.
 
 :Guide.Node. Id="EXAMPLES" Title="Working .mcfg Examples" Prev="CODES" Next="EDITING" Toc="MAIN"
-Example 1: Guide Links & Node Anchor
+Example 1: Guide Links, Sub-Items & Spacer
 
   :Menu. "IaMLGuides"
-  :Item. "Open QuickStart"
+  :Item. "Guides"
+  :SubItem. "Open QuickStart"
   :Shortcut. "Ctrl+G"
   :Action. -> :Guide.Open. "IaML_QuickStart.guide"
-
-  :Item. "Jump to SYNTAX Node"
+  :SubItem. "Jump to SYNTAX Node"
   :Action. -> :Guide.Open. "IaML_QuickStart.guide#SYNTAX"
+  :SpacerLine.
 
-Example 2: Prompt & Cursor Insert Templates
+Example 2: Prompt, Model & Shell Output Templates
 
   :Menu. "Prompts"
   :Item. "5-Point Summary"
-  :Shortcut. "Ctrl+S"
-  :Action. -> :RunPrompt. ":IaML.Document.\n  :Ia.eHum.\n    {{SELECTION}}\n  :eIa.eHum.\n  :Ia.Inst.\n    Summarize into 5 crisp bullet points.\n  :eIa.Inst.\n:eIaML.Document."
+  :Shortcut. "Ctrl+Shift+S"
+  :Action. -> :RunPrompt. "::System.Context.\n  :Ia.eHum.\n    {{Cursor:Selection}}\n  :eIa.eHum.\n  :Ia.Inst.\n    Summarize into 5 crisp bullet points for {{ACTIVE_MODEL}}.\n  :eIa.Inst.\n:eSystem.Context."
 
-  :Item. "Insert Comparison"
-  :Action. -> :TextInsert. ":IaML.Document.\n  :Ia.Inq.\n    Compare {{CURSOR}} vs \n  :eIa.Inq.\n:eIaML.Document."
+  :Item. "Insert Last Shell Output"
+  :Action. -> :TextInsert. "{{LAST_SHELL_OUTPUT}}"
 
-Example 3: Folder & Hotplug Actions
+Example 3: Shell, MCP & Hotplug Actions
 
   :Menu. "Tools"
   :Item. "Open Guides Folder"
   :Shortcut. "Ctrl+Shift+G"
-  :Action. -> :SystemShell. "explorer IaMLGuides"
+  :Action. -> :System.Shell. "explorer IaMLGuides"
 
   :Item. "Inspect IaMLGuides"
   :Action. -> :ZorroV.Hotplug. "IaMLGuides"
+
+  :Item. "MCP Echo Healthcheck"
+  :Action. -> :ZorroV.MCP. "./tools/mcp_echo.exe|{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":{}}"
 
 :Guide.Link. Label="Next: Safe Editing & Troubleshooting" Target="EDITING"
 :Guide.Link. Label="Previous: All Directives & Action Codes" Target="CODES"
@@ -108,17 +129,18 @@ Example 3: Folder & Hotplug Actions
 :Guide.Node. Id="EDITING" Title="Safe Editing & Troubleshooting" Prev="EXAMPLES" Next="EDITING" Toc="MAIN"
 How to Edit .mcfg Files Safely
 
-1. Edit <root>/menus/<profile>.mcfg in UTF-8 and save.
-2. Swap/reload the profile in IaOS Workbench and watch the boot/status log for [MCFG SWAP] confirmation[cite: 1, 3].
-3. Test each new item and shortcut immediately.
+1. Edit <app_root>/menus/<profile>.mcfg in UTF-8 and save.
+2. Swap/reload the profile in IaOS Workbench and check ZorroV Diagnostics for [MCFG SWAP] confirmation.
+3. Test each new item, flyout sub-item, and shortcut immediately.
 
 Common Pitfalls to Avoid
 
-- Duplicate shortcuts: Give every item its own distinct shortcut so keybindings do not collide[cite: 3].
-- Duplicate :Menu. blocks: Merge items under one :Menu. heading rather than repeating the same menu name[cite: 3].
-- Unfinished placeholders: Replace placeholder "..." action values with real commands or templates before saving[cite: 3].
-- Path traversal: Keep filenames inside <root>/menus/ without ".." or path separators[cite: 1].
+- Duplicate shortcuts: Give every item/sub-item its own distinct shortcut so keybindings do not collide.
+- Duplicate :Menu. blocks: Merge items under one :Menu. heading rather than repeating the same menu name.
+- Unescaped quotes inside templates: Escape inner quotes (\") when embedding JSON-RPC or IaML strings inside double-quoted :Action. -> payloads.
+- Path traversal: Keep filenames inside <app_root>/menus/ without ".." or path separators.
 
 :Guide.Link. Label="Back to MAIN" Target="MAIN"
 :Guide.Link. Label="View All Codes" Target="CODES"
 :eGuide.Node.
+

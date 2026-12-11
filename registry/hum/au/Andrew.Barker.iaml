@@ -1,0 +1,12 @@
+:Ia.Registry.Node. Namespace_Path='hum/au/Andrew.Barker.iaml' Status='Testing'
+  :Ia.Identity. 'iatp://Andrew.Barker.hum.au/'
+  :Ia.Public_Key. Algorithm='ED25519' Key='ed25519:3a1c9e8b7d6f5042c1e9a8b7d6f5e4c3b2a190817263544536271809abcdef12'
+  :Ia.Network_Route. Mode='IATP_Native' Endpoint='iatp://Andrew.Barker.hum.au/' LocalDevSocket='127.0.0.1:57027'
+  :Ia.Metadata.
+    :Meta.Role. 'Human Individual (Non-Agent Exclusion Enforced)'
+    :Meta.Sector. 'hum'
+    :Meta.Country. 'au'
+    :Meta.Contact. 'andrew@kununurra.org.au'
+    :Meta.Supported_Locales. 'en-AU'
+  :eIa.Metadata.
+:eIa.Registry.Node.

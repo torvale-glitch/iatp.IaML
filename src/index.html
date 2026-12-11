@@ -5,6 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>IaOS Workbench - EdIAML Terminal</title>
     <style>
+        :root {
+            --color-editor-bg: #030303;
+            --color-editor-text: #f8fafc;
+            --color-hl-sys: #00a2ff;
+            --color-hl-tag: #f59e0b;
+            --color-hl-string: #fde047;
+            --color-hl-key: #38bdf8;
+            --color-hl-bracket: #fb923c;
+        }
+
         * {
             font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
             box-sizing: border-box;
@@ -246,16 +256,6 @@
         .splitter-h { height: 8px; cursor: row-resize; }
         .splitter-v:hover, .splitter-h:hover { background: #00a2ff; }
 
-        :root {
-            --color-editor-bg: #030303;
-            --color-editor-text: #f8fafc;
-            --color-hl-sys: #00a2ff;
-            --color-hl-tag: #f59e0b;
-            --color-hl-string: #fde047;
-            --color-hl-key: #38bdf8;
-            --color-hl-bracket: #fb923c;
-        }
-
         .editor-wrap {
             flex: 1;
             display: flex;
@@ -265,28 +265,13 @@
             min-height: 0;
         }
 
-        #editor-input {
-            flex: 1;
-            width: 100%;
-            height: 100%;
-            min-height: 0;
-            box-sizing: border-box;
-            font-family: Consolas, "Courier New", monospace;
-            font-size: 13px;
-            line-height: 20px;
-            padding: 10px 12px 32px 12px;
-            margin: 0;
-            background: var(--color-editor-bg);
-            color: var(--color-editor-text);
-            caret-color: #00a2ff;
-            border: 1px solid #1a1a2e;
-            border-radius: 4px;
-            resize: none;
-            outline: none;
-            white-space: pre-wrap;
-            overflow-wrap: break-word;
-            tab-size: 4;
-        }
+        
+
+        .hl-sys { color: var(--color-hl-sys); font-weight: bold; }
+        .hl-tag { color: var(--color-hl-tag); font-weight: bold; }
+        .hl-string { color: var(--color-hl-string); }
+        .hl-key { color: var(--color-hl-key); font-weight: 600; }
+        .hl-bracket { color: var(--color-hl-bracket); font-weight: bold; }
 
         .scroll-pane-body {
             flex: 1;
@@ -356,7 +341,6 @@
             opacity: 0.7;
         }
 
-        /* SelectModelRequester modal styled to match IaOS Workbench */
         #model-requester-overlay {
             position: fixed;
             inset: 0;
@@ -443,6 +427,68 @@
             gap: 8px;
             padding-top: 4px;
         }
+
+.editor-container {
+            position: relative;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            background: var(--color-editor-bg);
+            border: 1px solid #1a1a2e;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .code-style {
+            width: 100%;
+            height: 100%;
+            box-sizing: border-box;
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 13px;
+            line-height: 20px;
+            letter-spacing: 0;
+            word-spacing: 0;
+            font-kerning: none;
+            font-variant-ligatures: none;
+            font-weight: 400;
+            padding: 12px 14px 120px 14px;
+            margin: 0;
+            white-space: pre-wrap;
+            overflow-wrap: break-word;
+            word-wrap: break-word;
+            border: none;
+            tab-size: 4;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .hl-sys, .hl-tag, .hl-string, .hl-key, .hl-bracket {
+            font-weight: 400;
+        }
+
+        #editor-input {
+            flex: 1;
+            width: 100%;
+            height: 100%;
+            background: var(--color-editor-bg);
+            color: var(--color-editor-text);
+            caret-color: #00a2ff;
+            outline: none;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        #editor-input:empty::before {
+            content: attr(data-placeholder);
+            color: #64748b;
+            pointer-events: none;
+        }
+
+        #editor-input::selection {
+            background: rgba(56, 189, 248, 0.38);
+            color: #ffffff;
+        }
+
     </style>
 </head>
 <body>
@@ -488,7 +534,9 @@
                 <input id="file-loader-input" type="file" class="hidden" onchange="handlePickedEditorFile(event)" />
 
                 <div class="editor-wrap">
-                    <textarea id="editor-input" placeholder="Draft input structure here... (Ctrl+Enter to route packet)" spellcheck="false" autocomplete="off"></textarea>
+                    <div class="editor-container">
+                        <div id="editor-input" class="code-style" contenteditable="true" data-placeholder="Draft input structure here... (Ctrl+Enter to route packet)" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></div>
+                    </div>
                     <div class="row-gap" style="justify-content:space-between; margin-top:8px; flex-shrink:0;">
                         <span class="text-zinc-500 font-mono" style="font-size:10px;">Ctrl+Enter to dispatch • Alt+S to kill stream</span>
                         <div class="row-gap">
@@ -600,9 +648,11 @@
         let isStreamActive = false;
         let activeDocName = "untitled.iaml";
         let activeEditorFilePath = null;
-        let timingLogLines = [];
+        window.timingLogLines = window.timingLogLines || [];
+        window.modelTimingEntries = window.modelTimingEntries || window.timingLogLines;
         let composerZoomStage = 0;
         let currentThemeIndex = 0;
+        let pendingModelRequesterResolver = null;
 
         const sessionState = {
             activeModel: null,
@@ -611,19 +661,40 @@
         };
 
         const themes = [
-            { name: "Amber", bg: "#030303", text: "#f8fafc", accent: "#f59e0b" },
-            { name: "Amethyst", bg: "#07040d", text: "#f3e8ff", accent: "#c084fc" },
-            { name: "Cyber", bg: "#02090a", text: "#ecfeff", accent: "#22d3ee" },
-            { name: "Paper", bg: "#f8fafc", text: "#0f172a", accent: "#0284c7" },
-            { name: "Ocean", bg: "#030b14", text: "#e0f2fe", accent: "#38bdf8" }
+            { name: "Amber", bg: "#030303", text: "#f8fafc", sys: "#00a2ff", tag: "#f59e0b", string: "#fde047", key: "#38bdf8", bracket: "#fb923c" },
+            { name: "Amethyst", bg: "#07040d", text: "#f3e8ff", sys: "#c084fc", tag: "#e879f9", string: "#facc15", key: "#67e8f9", bracket: "#fb7185" },
+            { name: "Cyber", bg: "#02090a", text: "#ecfeff", sys: "#22d3ee", tag: "#10b981", string: "#fde047", key: "#60a5fa", bracket: "#f472b6" },
+            { name: "Paper", bg: "#f8fafc", text: "#0f172a", sys: "#0284c7", tag: "#b45309", string: "#15803d", key: "#1d4ed8", bracket: "#c2410c" },
+            { name: "Ocean", bg: "#030b14", text: "#e0f2fe", sys: "#38bdf8", tag: "#2dd4bf", string: "#fde68a", key: "#818cf8", bracket: "#fb923c" }
         ];
 
         function escapeHtml(text) {
             return String(text)
-                .replace(/&/g, "&")
-                .replace(/</g, "<")
-                .replace(/>/g, ">")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
                 .replace(/"/g, "&quot;");
+        }
+
+        function linkifyEscapedText(escapedText) {
+            return String(escapedText).replace(
+                /((?:https?|iatps?):\/\/[^\s<>"']+)/gi,
+                (rawUrl) => {
+                    const cleaned = rawUrl.replace(/[.,;:!?)]+$/, "");
+                    const trailing = rawUrl.slice(cleaned.length);
+                    const isIatp = /^iatps?:\/\//i.test(cleaned);
+                    const cls = isIatp
+                        ? "underline text-amber-300 hover:text-amber-200"
+                        : "underline text-emerald-300 hover:text-emerald-200";
+                    return `<a href="${cleaned}" data-scheme="${isIatp ? "iatp" : "web"}" target="_blank" rel="noopener noreferrer" class="${cls}">${cleaned}</a>${trailing}`;
+                }
+            );
+        }
+
+        function appendCanvasHtml(html) {
+            if (!canvasBox) return;
+            canvasBox.innerHTML += html;
+            canvasBox.scrollTop = canvasBox.scrollHeight;
         }
 
         function appendDiag(line) {
@@ -685,14 +756,21 @@
             }
         }
 
-function closeSelectModelRequester() {
-    document.getElementById("model-requester-overlay")?.classList.add("hidden");
-    if (pendingModelRequesterResolver) {
-        const resolver = pendingModelRequesterResolver;
-        pendingModelRequesterResolver = null;
-        resolver(null);
-    }
-}
+        function closeSelectModelRequester() {
+            document.getElementById("model-requester-overlay")?.classList.add("hidden");
+            if (pendingModelRequesterResolver) {
+                const resolver = pendingModelRequesterResolver;
+                pendingModelRequesterResolver = null;
+                resolver(null);
+            }
+        }
+
+        function resolvePendingRequester(modelName) {
+            const resolver = pendingModelRequesterResolver;
+            pendingModelRequesterResolver = null;
+            document.getElementById("model-requester-overlay")?.classList.add("hidden");
+            if (resolver) resolver(modelName || null);
+        }
 
         async function rescanRequesterModels() {
             const hostInput = document.getElementById("req-host-input");
@@ -720,8 +798,8 @@ function closeSelectModelRequester() {
 
             try {
                 const report = await invoke("discover_ollama_models", {
-                    preferredHost: sessionState.ollamaHost,
-                    extraHosts: sessionState.extraHosts
+                    preferred_host: sessionState.ollamaHost,
+                    extra_hosts: sessionState.extraHosts
                 });
 
                 const models = Array.isArray(report?.models) ? report.models : [];
@@ -739,7 +817,7 @@ function closeSelectModelRequester() {
                 }
 
                 if (models.length > 0) {
-                    statusBox.textContent = `Endpoint: ${report.active_endpoint}\nModels found: ${models.length}`;
+                    statusBox.textContent = `Endpoint: ${report.active_endpoint || sessionState.ollamaHost}\nModels found: ${models.length}`;
                 } else {
                     const pathsText = (report?.existing_paths || []).join(", ") || "none";
                     const iamlText = (report?.iaml_models || []).join(", ") || "none";
@@ -754,7 +832,7 @@ function closeSelectModelRequester() {
             }
         }
 
-        window.openSelectModelRequester = async function () {
+        window.pickModelWithRequester = async function () {
             await loadPersistedWorkbenchSettings();
             const overlay = document.getElementById("model-requester-overlay");
             const hostInput = document.getElementById("req-host-input");
@@ -763,56 +841,37 @@ function closeSelectModelRequester() {
             if (extraInput) extraInput.value = (sessionState.extraHosts || []).join("; ");
             overlay?.classList.remove("hidden");
             await rescanRequesterModels();
+
+            return new Promise((resolve) => {
+                pendingModelRequesterResolver = resolve;
+            });
         };
 
-let pendingModelRequesterResolver = null;
+        window.openSelectModelRequester = async function () {
+            const picked = await window.pickModelWithRequester();
+            if (picked) {
+                await setActiveSessionModel(picked, true);
+                appendDiag(`[SelectModelRequester] Active model -> ${picked} (host: ${sessionState.ollamaHost})`);
+                if (historyBox) {
+                    historyBox.innerText += `\n[Core System Engine] Active model set -> ${picked}`;
+                }
+            }
+        };
 
-function resolvePendingRequester(modelName) {
-    const resolver = pendingModelRequesterResolver;
-    pendingModelRequesterResolver = null;
-    closeSelectModelRequester();
-    if (resolver) resolver(modelName || null);
-}
+        async function confirmSelectModelRequester() {
+            const selectEl = document.getElementById("req-model-select");
+            const chosen = selectEl?.value;
+            if (!chosen) return;
 
-window.pickModelWithRequester = async function () {
-    await loadPersistedWorkbenchSettings();
-    const overlay = document.getElementById("model-requester-overlay");
-    const hostInput = document.getElementById("req-host-input");
-    const extraInput = document.getElementById("req-extra-hosts-input");
-    if (hostInput) hostInput.value = sessionState.ollamaHost || "http://127.0.0.1:11434";
-    if (extraInput) extraInput.value = (sessionState.extraHosts || []).join("; ");
-    overlay?.classList.remove("hidden");
-    await rescanRequesterModels();
+            await setActiveSessionModel(chosen, true);
+            appendDiag(`[SelectModelRequester] Active model -> ${chosen} (host: ${sessionState.ollamaHost})`);
+            if (historyBox) {
+                historyBox.innerText += `\n[Core System Engine] Active model set -> ${chosen}`;
+            }
 
-    return new Promise((resolve) => {
-        pendingModelRequesterResolver = resolve;
-    });
-};
-
-window.openSelectModelRequester = async function () {
-    const picked = await window.pickModelWithRequester();
-    if (picked) {
-        await setActiveSessionModel(picked, true);
-        appendDiag(`[SelectModelRequester] Active model -> ${picked} (host: ${sessionState.ollamaHost})`);
-        if (historyBox) {
-            historyBox.innerText += `\n[Core System Engine] Active model set -> ${picked}`;
+            resolvePendingRequester(chosen);
         }
-    }
-};
 
-async function confirmSelectModelRequester() {
-    const selectEl = document.getElementById("req-model-select");
-    const chosen = selectEl?.value;
-    if (!chosen) return;
-
-    await setActiveSessionModel(chosen, true);
-    appendDiag(`[SelectModelRequester] Active model -> ${chosen} (host: ${sessionState.ollamaHost})`);
-    if (historyBox) {
-        historyBox.innerText += `\n[Core System Engine] Active model set -> ${chosen}`;
-    }
-
-    resolvePendingRequester(chosen);
-}
         async function pingSelectedRequesterModel() {
             const selectEl = document.getElementById("req-model-select");
             const statusBox = document.getElementById("req-status-box");
@@ -825,16 +884,17 @@ async function confirmSelectModelRequester() {
                 const reply = await invoke("run_ollama_ping_script", {
                     model,
                     prompt: "OK",
-                    keepAlive: "30m",
-                    ollamaUrl: sessionState.ollamaHost
+                    keep_alive: "30m",
+                    ollama_url: sessionState.ollamaHost
                 });
+                if (typeof recordModelTiming === "function") {
+                    recordModelTiming(`Ping (${model})`, reply);
+                }
                 if (statusBox) statusBox.textContent = `Ping OK (${model}): ${reply}`;
-                canvasBox.innerHTML += `<pre class="text-cyan-400" style="margin-bottom:10px;">[PING ${escapeHtml(model)}]\n${escapeHtml(reply)}</pre>`;
-                canvasBox.scrollTop = canvasBox.scrollHeight;
+                appendCanvasHtml(`<pre class="text-cyan-400" style="margin-bottom:10px;">[PING ${escapeHtml(model)}]\n${linkifyEscapedText(escapeHtml(reply))}</pre>`);
             } catch (err) {
                 if (statusBox) statusBox.textContent = `Ping error: ${err}`;
-                canvasBox.innerHTML += `<pre class="text-red-400" style="margin-bottom:10px;">[PING ERROR]\n${escapeHtml(String(err))}</pre>`;
-                canvasBox.scrollTop = canvasBox.scrollHeight;
+                appendCanvasHtml(`<pre class="text-red-400" style="margin-bottom:10px;">[PING ERROR]\n${linkifyEscapedText(escapeHtml(String(err)))}</pre>`);
             } finally {
                 busStatus.textContent = "READY (0x0)";
             }
@@ -855,17 +915,311 @@ async function confirmSelectModelRequester() {
             }
         }
 
+        function detectEditorFileExt(rawText) {
+            const nameSrc = String(activeEditorFilePath || activeDocName || "").toLowerCase();
+            const dotIdx = nameSrc.lastIndexOf(".");
+            if (dotIdx !== -1) {
+                const ext = nameSrc.slice(dotIdx);
+                if ([".iaml", ".guide", ".mcfg", ".rs", ".js", ".html"].includes(ext)) {
+                    return ext;
+                }
+            }
+            const sample = String(rawText || "");
+            if (/:Guide\.|eGuide\.Node\./.test(sample)) return ".guide";
+            if (/:Menu\.|:Item\.|:Action\.|:IaML\.MenuConfig\.Profile\./.test(sample)) return ".mcfg";
+            if (/\bfn\s+\w+|let\s+mut\b|pub\s+fn\b/.test(sample)) return ".rs";
+            if (/<(!DOCTYPE|html|div|script|button)\b/i.test(sample)) return ".html";
+            if (/\b(function|const|let|async\s+function)\b/.test(sample)) return ".js";
+            return ".iaml";
+        }
+
+        function highlightByFileType(raw) {
+            const ext = detectEditorFileExt(raw);
+            const text = String(raw || "");
+
+            let pattern;
+            if (ext === ".guide") {
+                pattern = /("[^"\n]*"|'[^'\n]*'|:e?Guide\.[A-Za-z0-9_.-]+\.|\b(?:Id|Title|Prev|Next|Toc|Target|Guide|Label|Value|Node)\b(?=\s*=)|[\[\]{}()])/g;
+            } else if (ext === ".mcfg") {
+                pattern = /("[^"\n]*"|'[^'\n]*'|:(?:IaML\.MenuConfig\.Profile|Profile\.Identity|Menu|Item|Shortcut|Action|SubMenu\.Dynamic|ZorroV\.Hotplug|ZorroV\.MCP|Guide\.Open|TextInsert|RunPrompt)\.|->|[\[\]{}()])/g;
+            } else if (ext === ".rs") {
+                pattern = /("[^"\n]*"|'[^'\n]*'|\b(?:pub|fn|let|mut|async|await|match|if|else|return|struct|enum|impl|use|mod|crate)\b|\b[A-Za-z_][A-Za-z0-9_]*(?=\s*\()|[\[\]{}()])/g;
+            } else if (ext === ".js") {
+                pattern = /("[^"\n]*"|'[^'\n]*'|\b(?:const|let|var|function|async|await|return|if|else|for|of|in|try|catch|finally|new|class)\b|\b[A-Za-z_$][A-Za-z0-9_$]*(?=\s*\()|[\[\]{}()])/g;
+            } else if (ext === ".html") {
+                pattern = /("[^"\n]*"|'[^'\n]*'|<\/?[A-Za-z0-9:-]+|\b[A-Za-z0-9:-]+(?==)|[\[\]{}()])/g;
+            } else {
+                pattern = /("[^"\n]*"|'[^'\n]*'|\b[A-Za-z0-9_.-]+:|::?[A-Za-z0-9_.-]+\.|\b[A-Za-z0-9_-]+(?=\s*=)|[\[\]{}()])/g;
+            }
+
+            let out = "";
+            let lastIndex = 0;
+
+            for (const match of text.matchAll(pattern)) {
+                const idx = match.index ?? 0;
+                const token = match[0];
+
+                if (idx > lastIndex) {
+                    out += escapeHtml(text.slice(lastIndex, idx));
+                }
+
+                const escapedToken = escapeHtml(token);
+
+                if (token.startsWith('"') || token.startsWith("'")) {
+                    out += `<span class="hl-string">${escapedToken}</span>`;
+                } else if (/^[\[\]{}()]$/.test(token)) {
+                    out += `<span class="hl-bracket">${escapedToken}</span>`;
+                } else if (ext === ".guide") {
+                    out += (token.startsWith(":Guide.") || token.startsWith(":eGuide."))
+                        ? `<span class="hl-tag">${escapedToken}</span>`
+                        : `<span class="hl-key">${escapedToken}</span>`;
+                } else if (ext === ".mcfg") {
+                    out += token === "->"
+                        ? `<span class="hl-sys">${escapedToken}</span>`
+                        : `<span class="hl-tag">${escapedToken}</span>`;
+                } else if (ext === ".rs" || ext === ".js") {
+                    out += /^(?:pub|fn|let|mut|async|await|match|if|else|return|struct|enum|impl|use|mod|crate|const|var|function|for|of|in|try|catch|finally|new|class)$/.test(token)
+                        ? `<span class="hl-sys">${escapedToken}</span>`
+                        : `<span class="hl-key">${escapedToken}</span>`;
+                } else if (ext === ".html") {
+                    out += token.startsWith("<")
+                        ? `<span class="hl-tag">${escapedToken}</span>`
+                        : `<span class="hl-key">${escapedToken}</span>`;
+                } else {
+                    out += token.startsWith(":")
+                        ? `<span class="hl-tag">${escapedToken}</span>`
+                        : `<span class="hl-key">${escapedToken}</span>`;
+                }
+
+                lastIndex = idx + token.length;
+            }
+
+            if (lastIndex < text.length) {
+                out += escapeHtml(text.slice(lastIndex));
+            }
+
+            const endsWithNl = text.endsWith("\n");
+            return endsWithNl ? (out + "\n") : out;
+        }
+
+        function readEditorPlainText(el) {
+            if (!el) return "";
+            return String(el.innerText ?? "").replace(/\r\n/g, "\n").replace(/\u00a0/g, " ");
+        }
+
+        function writeEditorPlainText(el, text) {
+            if (!el) return;
+            const normalized = String(text ?? "").replace(/\r\n/g, "\n");
+            el.innerHTML = highlightByFileType(normalized);
+        }
+
+        function getEditorSelectionOffsets(el) {
+            const plain = readEditorPlainText(el);
+            const sel = window.getSelection();
+            if (!el || !sel || sel.rangeCount === 0) {
+                return { start: plain.length, end: plain.length };
+            }
+            const range = sel.getRangeAt(0);
+            if (!el.contains(range.startContainer) || !el.contains(range.endContainer)) {
+                return { start: plain.length, end: plain.length };
+            }
+
+            function offsetInElement(targetContainer, targetOffset) {
+                let count = 0;
+                let found = false;
+                const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, null, false);
+                let node = walker.nextNode();
+                while (node) {
+                    if (node === targetContainer) {
+                        if (node.nodeType === Node.TEXT_NODE) {
+                            count += Math.min(targetOffset, node.textContent.length);
+                        }
+                        found = true;
+                        break;
+                    }
+                    if (node.nodeType === Node.TEXT_NODE) {
+                        if (targetContainer.nodeType === Node.ELEMENT_NODE && node.parentNode === targetContainer) {
+                            const childIdx = Array.prototype.indexOf.call(targetContainer.childNodes, node);
+                            if (childIdx >= targetOffset) {
+                                found = true;
+                                break;
+                            }
+                        }
+                        count += node.textContent.length;
+                    } else if (node.nodeName === "BR") {
+                        if (targetContainer.nodeType === Node.ELEMENT_NODE && node.parentNode === targetContainer) {
+                            const childIdx = Array.prototype.indexOf.call(targetContainer.childNodes, node);
+                            if (childIdx >= targetOffset) {
+                                found = true;
+                                break;
+                            }
+                        }
+                        count += 1;
+                    }
+                    node = walker.nextNode();
+                }
+                return found ? count : Math.min(count, plain.length);
+            }
+
+            const start = offsetInElement(range.startContainer, range.startOffset);
+            const end = offsetInElement(range.endContainer, range.endOffset);
+            return {
+                start: Math.max(0, Math.min(start, end)),
+                end: Math.max(start, end)
+            };
+        }
+
+        function setEditorSelectionOffsets(el, startOffset, endOffset) {
+            if (!el) return;
+            const plain = readEditorPlainText(el);
+            const s = Math.max(0, Math.min(Number(startOffset) || 0, plain.length));
+            const e = Math.max(s, Math.min(Number(endOffset) ?? s, plain.length));
+
+            function locatePosition(charIndex) {
+                let remaining = charIndex;
+                const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, null, false);
+                let lastTextNode = null;
+                let lastTextLen = 0;
+                let node = walker.nextNode();
+                while (node) {
+                    if (node.nodeType === Node.TEXT_NODE) {
+                        const len = node.textContent.length;
+                        lastTextNode = node;
+                        lastTextLen = len;
+                        if (remaining <= len) {
+                            return { node, offset: remaining };
+                        }
+                        remaining -= len;
+                    } else if (node.nodeName === "BR") {
+                        if (remaining === 0) {
+                            const parent = node.parentNode;
+                            const idx = Array.prototype.indexOf.call(parent.childNodes, node);
+                            return { node: parent, offset: idx };
+                        }
+                        remaining -= 1;
+                    }
+                    node = walker.nextNode();
+                }
+                if (lastTextNode) {
+                    return { node: lastTextNode, offset: lastTextLen };
+                }
+                return { node: el, offset: 0 };
+            }
+
+            const sel = window.getSelection();
+            if (!sel) return;
+            const startPos = locatePosition(s);
+            const endPos = locatePosition(e);
+            const range = document.createRange();
+            range.setStart(startPos.node, startPos.offset);
+            range.setEnd(endPos.node, endPos.offset);
+            sel.removeAllRanges();
+            sel.addRange(range);
+        }
+
+        function syncScroll() {}
+
+        function syncEditor(preserveCaret = true) {
+            if (!inputBox) return;
+            const prevScrollTop = inputBox.scrollTop;
+            const prevScrollLeft = inputBox.scrollLeft;
+            const { start, end } = preserveCaret ? getEditorSelectionOffsets(inputBox) : { start: 0, end: 0 };
+            const currentText = readEditorPlainText(inputBox);
+            inputBox.innerHTML = highlightByFileType(currentText);
+            if (preserveCaret && document.activeElement === inputBox) {
+                setEditorSelectionOffsets(inputBox, start, end);
+            }
+            inputBox.scrollTop = prevScrollTop;
+            inputBox.scrollLeft = prevScrollLeft;
+        }
+
         function applyWorkspaceTheme(index, logSwap = true) {
             const active = themes[index % themes.length];
-            document.documentElement.style.setProperty('--color-editor-bg', active.bg);
-            document.documentElement.style.setProperty('--color-editor-text', active.text);
+            const root = document.documentElement.style;
+            root.setProperty('--color-editor-bg', active.bg);
+            root.setProperty('--color-editor-text', active.text);
+            root.setProperty('--color-hl-sys', active.sys || '#00a2ff');
+            root.setProperty('--color-hl-tag', active.tag || '#f59e0b');
+            root.setProperty('--color-hl-string', active.string || '#fde047');
+            root.setProperty('--color-hl-key', active.key || '#38bdf8');
+            root.setProperty('--color-hl-bracket', active.bracket || '#fb923c');
+
             const btn = document.getElementById('theme-cycler-btn');
             if (btn) {
-                btn.style.color = active.accent;
-                btn.style.borderColor = active.accent;
+                btn.style.color = active.tag || active.accent;
+                btn.style.borderColor = active.tag || active.accent;
                 btn.title = `Theme: ${active.name} (Click to cycle)`;
             }
+            syncEditor(true);
             if (logSwap) appendDiag(`[THEME SWAP] Loaded visual profile: ${active.name}`);
+        }
+
+        if (inputBox) {
+            Object.defineProperty(inputBox, "value", {
+                configurable: true,
+                get() {
+                    return readEditorPlainText(inputBox);
+                },
+                set(val) {
+                    const prevScrollTop = inputBox.scrollTop;
+                    writeEditorPlainText(inputBox, val);
+                    inputBox.scrollTop = prevScrollTop;
+                }
+            });
+
+            Object.defineProperty(inputBox, "selectionStart", {
+                configurable: true,
+                get() {
+                    return getEditorSelectionOffsets(inputBox).start;
+                }
+            });
+
+            Object.defineProperty(inputBox, "selectionEnd", {
+                configurable: true,
+                get() {
+                    return getEditorSelectionOffsets(inputBox).end;
+                }
+            });
+
+            inputBox.setSelectionRange = function (start, end) {
+                inputBox.focus();
+                setEditorSelectionOffsets(inputBox, start, end);
+            };
+
+            inputBox.addEventListener("input", () => {
+                syncEditor(true);
+            });
+        }
+
+        if (canvasBox) {
+            canvasBox.addEventListener("click", async (event) => {
+                const anchor = event.target.closest("a[href]");
+                if (!anchor) return;
+                const href = anchor.getAttribute("href") || "";
+                const scheme = (anchor.dataset.scheme || "").toLowerCase();
+
+                if (scheme === "iatp" || /^iatps?:\/\//i.test(href)) {
+                    event.preventDefault();
+                    appendDiag(`[LINK INTERCEPT] ${href}`);
+                    if (typeof dispatchMenuAction === "function") {
+                        await dispatchMenuAction("Iatp.Open", href);
+                    }
+                    return;
+                }
+
+                if (/^https?:\/\//i.test(href)) {
+                    const shellOpen = window.__TAURI__?.shell?.open || window.__TAURI__?.tauri?.shell?.open;
+                    if (typeof shellOpen === "function") {
+                        event.preventDefault();
+                        try {
+                            await shellOpen(href);
+                        } catch (err) {
+                            appendDiag(`[LINK OPEN WARN] ${err}`);
+                            window.open(href, "_blank", "noopener,noreferrer");
+                        }
+                    }
+                }
+            });
         }
 
         function cycleWorkspaceTheme() {
@@ -888,6 +1242,7 @@ async function confirmSelectModelRequester() {
                     targetModel: getActiveModelName()
                 });
                 inputBox.value = parsed;
+                syncEditor();
                 appendDiag(`[ePar RUST CORE] Segmented editor content in place.`);
             } catch (err) {
                 appendDiag(`[ePar ERROR] ${err}`);
@@ -912,6 +1267,7 @@ async function confirmSelectModelRequester() {
 
             if (replaceWholeBuffer) {
                 inputBox.value = expanded;
+                syncEditor();
                 inputBox.focus();
                 const pos = markerIdx !== -1 ? markerIdx : expanded.length;
                 inputBox.setSelectionRange(pos, pos);
@@ -919,6 +1275,7 @@ async function confirmSelectModelRequester() {
             }
 
             inputBox.value = inputBox.value.substring(0, start) + expanded + inputBox.value.substring(end);
+            syncEditor();
             inputBox.focus();
             const pos = markerIdx !== -1 ? start + markerIdx : start + expanded.length;
             inputBox.setSelectionRange(pos, pos);
@@ -988,6 +1345,64 @@ async function confirmSelectModelRequester() {
             const ul = document.createElement("ul");
             ul.className = "mcfg-submenu";
 
+            function attachHoverSubmenu(li, trigger, submenuEl) {
+                let hideTimer = null;
+
+                const openSubmenu = () => {
+                    if (hideTimer) {
+                        clearTimeout(hideTimer);
+                        hideTimer = null;
+                    }
+                    const parentUl = li.parentElement;
+                    if (parentUl) {
+                        parentUl.querySelectorAll(":scope > li.mcfg-sub-item > ul.mcfg-submenu").forEach((otherUl) => {
+                            if (otherUl !== submenuEl) {
+                                otherUl.style.display = "none";
+                                otherUl.classList.remove("sub-open");
+                            }
+                        });
+                    }
+                    submenuEl.style.display = "block";
+                    submenuEl.classList.add("sub-open");
+                };
+
+                const closeSubmenu = (immediate = false) => {
+                    if (hideTimer) {
+                        clearTimeout(hideTimer);
+                        hideTimer = null;
+                    }
+                    const doClose = () => {
+                        submenuEl.style.display = "none";
+                        submenuEl.classList.remove("sub-open");
+                        submenuEl.querySelectorAll("ul.mcfg-submenu").forEach((nestedUl) => {
+                            nestedUl.style.display = "none";
+                            nestedUl.classList.remove("sub-open");
+                        });
+                    };
+                    if (immediate) {
+                        doClose();
+                    } else {
+                        hideTimer = setTimeout(doClose, 140);
+                    }
+                };
+
+                submenuEl.style.display = "none";
+                submenuEl.classList.remove("sub-open");
+
+                li.addEventListener("mouseenter", openSubmenu);
+                li.addEventListener("mouseleave", () => closeSubmenu(false));
+
+                trigger.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    const isOpen = submenuEl.style.display === "block";
+                    if (isOpen) {
+                        closeSubmenu(true);
+                    } else {
+                        openSubmenu();
+                    }
+                });
+            }
+
             for (const childNode of node.children.values()) {
                 const li = document.createElement("li");
                 li.className = "mcfg-sub-item";
@@ -999,13 +1414,7 @@ async function confirmSelectModelRequester() {
                 trigger.innerHTML = `<span>${escapeHtml(childNode.label)}</span><span>▸</span>`;
 
                 const childList = renderSubMenuBranch(childNode, depth + 1);
-                childList.classList.add("sub-open");
-
-                trigger.addEventListener("click", (e) => {
-                    e.stopPropagation();
-                    const isOpen = childList.style.display === "block";
-                    childList.style.display = isOpen ? "none" : "block";
-                });
+                attachHoverSubmenu(li, trigger, childList);
 
                 li.appendChild(trigger);
                 li.appendChild(childList);
@@ -1042,7 +1451,7 @@ async function confirmSelectModelRequester() {
                 trigger.innerHTML = `<span>${escapeHtml(item.label)}</span><span>▸</span>`;
 
                 const flyoutUl = document.createElement("ul");
-                flyoutUl.className = "mcfg-submenu sub-open";
+                flyoutUl.className = "mcfg-submenu";
 
                 for (const subItem of item.sub_items) {
                     if (isSpacerEntry(subItem)) {
@@ -1054,11 +1463,7 @@ async function confirmSelectModelRequester() {
                     flyoutUl.appendChild(createActionMenuItem(subItem));
                 }
 
-                trigger.addEventListener("click", (e) => {
-                    e.stopPropagation();
-                    const isOpen = flyoutUl.style.display === "block";
-                    flyoutUl.style.display = isOpen ? "none" : "block";
-                });
+                attachHoverSubmenu(li, trigger, flyoutUl);
 
                 li.appendChild(trigger);
                 li.appendChild(flyoutUl);
@@ -1103,9 +1508,47 @@ async function confirmSelectModelRequester() {
 
         document.addEventListener("click", () => closeAllMcfgMenus());
 
+        async function renderHotplugToCanvas(targetVal, rawResultText) {
+            if (!canvasBox) return;
+            const cleanTarget = String(targetVal || "").split("|")[0].trim().toLowerCase();
+            let iconHtml = "";
+            try {
+                const iconUrl = await invoke("get_viewer_icon");
+                if (iconUrl) {
+                    iconHtml = `<img src="${escapeHtml(iconUrl)}" alt="IaOS Icon" style="width:18px;height:18px;object-fit:contain;vertical-align:middle;margin-right:6px;" />`;
+                }
+            } catch (_) {}
+
+            let extraItemsHtml = "";
+            try {
+                if (cleanTarget === "models") {
+                    const liveModels = await invoke("scan_cargo");
+                    if (Array.isArray(liveModels) && liveModels.length > 0) {
+                        extraItemsHtml = `<div style="margin-top:6px;color:#67e8f9;">Models (${liveModels.length}): ${liveModels.map(m => `<span style="display:inline-block;margin:2px 4px 2px 0;padding:1px 6px;border:1px solid #1e293b;border-radius:3px;">${iconHtml}${escapeHtml(m)}</span>`).join("")}</div>`;
+                    }
+                } else if (cleanTarget === "menus") {
+                    const mcfgs = await invoke("list_mcfg_files");
+                    if (Array.isArray(mcfgs) && mcfgs.length > 0) {
+                        extraItemsHtml = `<div style="margin-top:6px;color:#fcd34d;">Menus (${mcfgs.length}): ${mcfgs.map(f => `${iconHtml}${escapeHtml(f)}`).join(" • ")}</div>`;
+                    }
+                } else if (cleanTarget === "iamlguides" || cleanTarget === "guides") {
+                    const guides = await invoke("list_iaml_guides");
+                    if (Array.isArray(guides) && guides.length > 0) {
+                        extraItemsHtml = `<div style="margin-top:6px;color:#6ee7b7;">Guides (${guides.length}): ${guides.map(g => `${iconHtml}${escapeHtml(g)}`).join(" • ")}</div>`;
+                    }
+                } else if (cleanTarget === "learning") {
+                    const logs = await invoke("scan_learning_files");
+                    if (Array.isArray(logs) && logs.length > 0) {
+                        extraItemsHtml = `<div style="margin-top:6px;color:#93c5fd;">Learning (${logs.length}): ${logs.map(l => `${iconHtml}${escapeHtml(String(l).replace(/^.*[\\\/]/, ""))}`).join(" • ")}</div>`;
+                    }
+                }
+            } catch (_) {}
+
+            appendCanvasHtml(`<div style="border:1px solid #1e293b;border-radius:4px;padding:8px;margin-bottom:10px;background:#050505;"><div class="text-cyan-300 font-bold" style="margin-bottom:4px;">${iconHtml}[ZORROV HOTPLUG: ${escapeHtml(targetVal || "root")}]</div><pre class="text-emerald-300" style="margin:0;">${linkifyEscapedText(escapeHtml(rawResultText))}</pre>${extraItemsHtml}</div>`);
+        }
+
         async function dispatchMenuAction(type, value) {
             if (!invoke) return;
-
             const rawType = String(type || "").replace(/^:+|:+$/g, "").trim();
             const rawPayload = String(value || "").trim();
             const cleanType = normalizeActionType(type);
@@ -1134,14 +1577,15 @@ async function confirmSelectModelRequester() {
                     const reply = await invoke("run_ollama_ping_script", {
                         model,
                         prompt: "OK",
-                        keepAlive: "30m",
-                        ollamaUrl: sessionState.ollamaHost
+                        keep_alive: "30m",
+                        ollama_url: sessionState.ollamaHost
                     });
-                    canvasBox.innerHTML += `<pre class="text-cyan-400" style="margin-bottom:10px;">[SHELL EXEC OK]\n${escapeHtml(reply)}</pre>`;
-                    canvasBox.scrollTop = canvasBox.scrollHeight;
+                    if (typeof recordModelTiming === "function") {
+                        recordModelTiming(`Ping (${model})`, reply);
+                    }
+                    appendCanvasHtml(`<pre class="text-cyan-400" style="margin-bottom:10px;">[SHELL EXEC OK]\n${linkifyEscapedText(escapeHtml(reply))}</pre>`);
                 } catch (err) {
-                    canvasBox.innerHTML += `<pre class="text-red-400" style="margin-bottom:10px;">[SHELL EXEC ERROR]\n${escapeHtml(String(err))}</pre>`;
-                    canvasBox.scrollTop = canvasBox.scrollHeight;
+                    appendCanvasHtml(`<pre class="text-red-400" style="margin-bottom:10px;">[SHELL EXEC ERROR]\n${linkifyEscapedText(escapeHtml(String(err)))}</pre>`);
                 } finally {
                     busStatus.textContent = "READY (0x0)";
                 }
@@ -1186,7 +1630,18 @@ async function confirmSelectModelRequester() {
             }
 
             if (cleanType === "TextInsert") {
-                expandMenuTemplate(value, false);
+                let textVal = String(value ?? "");
+                if (
+                    textVal.trim() === "" ||
+                    textVal.trim() === ":LAST_SHELL_OUTPUT" ||
+                    /\{\{LAST_SHELL_OUTPUT\}\}/i.test(textVal)
+                ) {
+                    const captured = String((await invoke("get_last_shell_output")) || "");
+                    textVal = textVal.trim() === "" || textVal.trim() === ":LAST_SHELL_OUTPUT"
+                        ? captured
+                        : textVal.replace(/\{\{LAST_SHELL_OUTPUT\}\}/gi, captured);
+                }
+                expandMenuTemplate(textVal, false);
             } else if (cleanType === "RunPrompt") {
                 expandMenuTemplate(value, true);
                 await executeInput();
@@ -1203,8 +1658,7 @@ async function confirmSelectModelRequester() {
                         const safeVal = encodeActionArg(name);
                         return `<button type="button" class="toolbar-btn text-cyan-300" style="margin:2px;" onclick="dispatchMenuAction('${escapeHtml(actionType)}', decodeURIComponent(escape(atob('${safeVal}'))))">${escapeHtml(name)}</button>`;
                     }).join("");
-                    canvasBox.innerHTML += `<div style="border:1px solid #27272a;padding:8px;margin-bottom:10px;"><div class="text-amber-400 font-bold" style="margin-bottom:6px;">[${escapeHtml(cmdName)}]</div><div>${buttons}</div></div>`;
-                    canvasBox.scrollTop = canvasBox.scrollHeight;
+                    appendCanvasHtml(`<div style="border:1px solid #27272a;padding:8px;margin-bottom:10px;"><div class="text-amber-400 font-bold" style="margin-bottom:6px;">[${escapeHtml(cmdName)}]</div><div>${buttons}</div></div>`);
                 } catch (err) {
                     appendDiag(`[DYNAMIC SUBMENU ERROR] ${err}`);
                 }
@@ -1222,66 +1676,115 @@ async function confirmSelectModelRequester() {
                     appendDiag(`[GUIDE CRITICAL] ${err}`);
                 }
                 busStatus.textContent = "READY (0x0)";
-
-} else if (
-    cleanType === "Zorro.Hotplug" ||
-    cleanType === "ZorroV.Hotplug" ||
-    cleanType === "ZorroV"
-) {
-    busStatus.textContent = "BUS_BUSY (0x1)";
-    try {
-        const res = await invoke("execute_zorro_hotplug", {
-            targetPath: value
-        });
-        appendDiag(String(res));
-    } catch (err) {
-        appendDiag(`[ZORROV CRITICAL] ${err}`);
-    }
-    busStatus.textContent = "READY (0x0)";
-
-} else if (cleanType === "System.Shell" || cleanType === "SystemShell") {
-    busStatus.textContent = "BUS_BUSY (0x1)";
-    try {
-        let resolvedCmd = String(value || "");
-        const inlineRequesterRegex = /<SelectModelRequester>|\{\{MODEL_REQUESTER\}\}/i;
-
-        if (inlineRequesterRegex.test(resolvedCmd)) {
-            const pickedModel = await window.pickModelWithRequester();
-            if (!pickedModel) {
-                appendDiag("[SHELL EXEC CANCELLED] No model selected from requester.");
+            } else if (
+                cleanType === "Zorro.Hotplug" ||
+                cleanType === "ZorroV.Hotplug" ||
+                cleanType === "ZorroV"
+            ) {
+                busStatus.textContent = "BUS_BUSY (0x1)";
+                try {
+                    const payload = { targetPath: value };
+                    appendDiag(`[HOTPLUG IPC] ${JSON.stringify(payload)}`);
+                    const res = await invoke("execute_zorro_hotplug", payload);
+                    const textRes = String(res);
+                    appendDiag(textRes);
+                    await renderHotplugToCanvas(value, textRes);
+                } catch (err) {
+                    appendDiag(`[ZORROV CRITICAL] ${err}`);
+                    appendCanvasHtml(`<pre class="text-red-400" style="margin-bottom:10px;">[ZORROV CRITICAL]\n${linkifyEscapedText(escapeHtml(String(err)))}</pre>`);
+                }
                 busStatus.textContent = "READY (0x0)";
-                return;
-            }
-            await setActiveSessionModel(pickedModel, true);
-            resolvedCmd = resolvedCmd.replace(new RegExp(inlineRequesterRegex.source, "gi"), pickedModel);
-        }
-
-        if (/\{\{(?:selected_model|ACTIVE_MODEL)\}\}/i.test(resolvedCmd) && !sessionState.activeModel && !modelSelector?.value) {
-            const pickedModel = await window.pickModelWithRequester();
-            if (!pickedModel) {
-                appendDiag("[SHELL EXEC CANCELLED] No model selected for placeholder.");
+            } else if (cleanType === "ZorroV.MCP") {
+                busStatus.textContent = "BUS_BUSY (0x1)";
+                try {
+                    const [binPart, rpcPart] = String(value || "").split("|");
+                    const binaryPath = (binPart || "./tools/mcp_echo.exe").trim();
+                    const jsonRpcLine = (rpcPart || '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}').trim();
+                    const res = await invoke("execute_zorrov_mcp", {
+                        binaryPath,
+                        jsonRpcLine
+                    });
+                    appendDiag(`[ZORROV MCP] ${binaryPath}`);
+                    appendCanvasHtml(`<pre class="text-cyan-400" style="margin-bottom:10px;">[ZORROV MCP RESULT]\n${linkifyEscapedText(escapeHtml(String(res)))}</pre>`);
+                } catch (err) {
+                    appendDiag(`[ZORROV MCP ERROR] ${err}`);
+                    appendCanvasHtml(`<pre class="text-red-400" style="margin-bottom:10px;">[ZORROV MCP ERROR]\n${linkifyEscapedText(escapeHtml(String(err)))}</pre>`);
+                }
                 busStatus.textContent = "READY (0x0)";
-                return;
-            }
-            await setActiveSessionModel(pickedModel, true);
-        }
+            } else if (cleanType === "System.Shell" || cleanType === "SystemShell") {
+                busStatus.textContent = "BUS_BUSY (0x1)";
+                try {
+                    let resolvedCmd = String(value || "").trim();
+                    if (!resolvedCmd) {
+                        appendDiag("[SHELL WARN] Empty System.Shell command payload.");
+                        busStatus.textContent = "READY (0x0)";
+                        return;
+                    }
 
-        const currentModel = getActiveModelName();
-        resolvedCmd = resolvedCmd
-            .replace(/\{\{selected_model\}\}/gi, currentModel)
-            .replace(/\{\{ACTIVE_MODEL\}\}/gi, currentModel);
+                    const inlineRequesterRegex = /<SelectModelRequester>|\{\{MODEL_REQUESTER\}\}/i;
 
-        const res = await invoke('execute_system_shell', { cmdStr: resolvedCmd });
-        canvasBox.innerHTML += `<pre class="text-cyan-400" style="margin-bottom:10px;">[SHELL EXEC OK]\n${escapeHtml(res)}</pre>`;
-        canvasBox.scrollTop = canvasBox.scrollHeight;
-    } catch (err) {
-        canvasBox.innerHTML += `<pre class="text-red-400" style="margin-bottom:10px;">[SHELL EXEC ERROR]\n${escapeHtml(err)}</pre>`;
-    }
-    busStatus.textContent = "READY (0x0)";
+                    if (inlineRequesterRegex.test(resolvedCmd)) {
+                        const pickedModel = await window.pickModelWithRequester();
+                        if (!pickedModel) {
+                            appendDiag("[SHELL EXEC CANCELLED] No model selected from requester.");
+                            busStatus.textContent = "READY (0x0)";
+                            return;
+                        }
+                        await setActiveSessionModel(pickedModel, true);
+                        resolvedCmd = resolvedCmd.replace(new RegExp(inlineRequesterRegex.source, "gi"), pickedModel);
+                    }
+
+                    if (/\{\{(?:selected_model|ACTIVE_MODEL)\}\}/i.test(resolvedCmd) && !sessionState.activeModel && !modelSelector?.value) {
+                        const pickedModel = await window.pickModelWithRequester();
+                        if (!pickedModel) {
+                            appendDiag("[SHELL EXEC CANCELLED] No model selected for placeholder.");
+                            busStatus.textContent = "READY (0x0)";
+                            return;
+                        }
+                        await setActiveSessionModel(pickedModel, true);
+                    }
+
+                    const currentModel = getActiveModelName();
+                    const lastShellOut = /\{\{LAST_SHELL_OUTPUT\}\}/i.test(resolvedCmd)
+                        ? await invoke("get_last_shell_output")
+                        : "";
+
+                    resolvedCmd = resolvedCmd
+                        .replace(/\{\{selected_model\}\}/gi, currentModel)
+                        .replace(/\{\{ACTIVE_MODEL\}\}/gi, currentModel)
+                        .replace(/\{\{LAST_SHELL_OUTPUT\}\}/gi, String(lastShellOut || ""));
+
+                    const startedAt = performance.now();
+                    const res = await invoke('execute_system_shell', { cmdStr: resolvedCmd });
+                    const elapsedMs = Math.round(performance.now() - startedAt);
+                    const timingTag = formatHumanTiming(elapsedMs);
+                    const timedRes = /\[timing[:\s\]]/i.test(String(res))
+                        ? String(res)
+                        : `${String(res).trimEnd()}\n${timingTag}`;
+
+                    if (typeof recordModelTiming === "function") {
+                        recordModelTiming(resolvedCmd, timedRes);
+                    }
+                    appendCanvasHtml(`<pre class="text-cyan-400" style="margin-bottom:10px;">[SHELL EXEC OK]\n${linkifyEscapedText(escapeHtml(timedRes))}</pre>`);
+                } catch (err) {
+                    appendCanvasHtml(`<pre class="text-red-400" style="margin-bottom:10px;">[SHELL EXEC ERROR]\n${linkifyEscapedText(escapeHtml(String(err)))}</pre>`);
+                }
+                busStatus.textContent = "READY (0x0)";
             } else if (cleanType === "AiOS.ModelSwap" || cleanType === "Ia.ModelSwap") {
                 await setActiveSessionModel(value, true);
                 if (historyBox) historyBox.innerText += `\n[Core System Engine] Model context reassigned -> ${value}`;
             }
+        }
+
+        function formatHumanTiming(ms) {
+            const safeMs = Math.max(0, Number(ms) || 0);
+            const totalSec = Math.round(safeMs / 1000);
+            if (totalSec < 60) {
+                return `[Timing ${totalSec} sec]`;
+            }
+            const mins = Math.floor(totalSec / 60);
+            const secs = totalSec % 60;
+            return `[Timing ${mins} min ${secs} sec]`;
         }
 
         async function swapActiveMcfg() {
@@ -1291,8 +1794,8 @@ async function confirmSelectModelRequester() {
                 const menus = await invoke('load_menu_config', { filename: activeMcfg });
                 renderMenus(menus, 'mcfg-runtime-menus');
                 appendDiag(`[MCFG SWAP] Ingested menu profile: ${activeMcfg}`);
-                const recent = (menus || []).flatMap(m => m.items || []).find(i => i.label === "Recent Workspaces");
-                appendDiag(`[SUB_ITEMS CHECK] len=${recent?.sub_items?.length ?? -1} action=${recent?.action_type || "none"}`);
+                const withSubs = (menus || []).flatMap(m => m.items || []).filter(i => Array.isArray(i.sub_items) && i.sub_items.length > 0);
+                appendDiag(`[SUB_ITEMS CHECK] parent_items_with_subitems=${withSubs.length}`);
             } catch (err) {
                 if (historyBox) historyBox.innerText += `\nMCFG LOAD FAILURE: ${err}`;
             }
@@ -1302,11 +1805,12 @@ async function confirmSelectModelRequester() {
             const startPath = activeEditorFilePath || (defaultDir && defaultDir !== "." ? defaultDir : null);
             if (invoke) {
                 try {
-                    const res = await invoke('open_any_editor_file', { initialPath: startPath });
+                    const res = await invoke('open_any_editor_file', { initial_path: startPath });
                     if (!res) return;
                     activeEditorFilePath = res.path || null;
                     activeDocName = res.name || (res.path ? res.path.replace(/^.*[\\\/]/, '') : activeDocName);
                     inputBox.value = String(res.content ?? "");
+                    syncEditor();
                     appendDiag(`[FILE LOAD] ${activeEditorFilePath || activeDocName}`);
                     return;
                 } catch (err) {
@@ -1325,6 +1829,7 @@ async function confirmSelectModelRequester() {
             const reader = new FileReader();
             reader.onload = () => {
                 inputBox.value = String(reader.result ?? "");
+                syncEditor();
                 appendDiag(`[EDITOR LOAD] Loaded ${activeDocName}`);
             };
             reader.readAsText(file);
@@ -1342,13 +1847,14 @@ async function confirmSelectModelRequester() {
                 try {
                     const res = await invoke('save_any_editor_file', {
                         path: targetPath,
-                        suggestedName: suggested,
+                        suggested_name: suggested,
                         content,
-                        forceDialog: Boolean(forceDialog)
+                        force_dialog: Boolean(forceDialog)
                     });
                     if (!res) return;
                     activeEditorFilePath = res.path || activeEditorFilePath;
                     activeDocName = res.name || (activeEditorFilePath ? activeEditorFilePath.replace(/^.*[\\\/]/, '') : activeDocName);
+                    syncEditor();
                     appendDiag(`[FILE SAVE${forceDialog ? ' AS' : ''}] ${activeEditorFilePath || activeDocName}`);
                 } catch (err) {
                     appendDiag(`[FILE SAVE ERROR] ${err}`);
@@ -1405,14 +1911,40 @@ async function confirmSelectModelRequester() {
             return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
         }
 
+        function recordModelTiming(sourceLabel, text) {
+            if (!text) return;
+            const raw = String(text);
+            const match = raw.match(/\[timing:\s*([^\]]+)\]/i);
+            const detail = match
+                ? match[1].trim()
+                : raw.split(/\r?\n/).find((l) => /timing|duration|ms\b|s\b/i.test(l))?.trim();
+            if (detail) {
+                const stamp = new Date().toLocaleTimeString();
+                const entry = `[${stamp}] ${sourceLabel || "Shell/Model"}: ${detail}`;
+                if (!window.modelTimingEntries.includes(entry)) {
+                    window.modelTimingEntries.push(entry);
+                }
+                if (typeof syncSessionLogNow === "function") {
+                    syncSessionLogNow();
+                }
+            }
+        }
+
         function buildSessionLogText() {
             return [
                 "=== SESSION MATRIX / LEARNING (session_matrix.iaml) ===\n" + (historyBox?.innerText || "").trim(),
-                "=== MODEL TIMING LOG ===\n" + timingLogLines.join("\n").trim(),
+                "=== MODEL TIMING LOG ===\n" + window.modelTimingEntries.join("\n").trim(),
                 "=== ZORROV DIAGNOSTICS (eCon) ===\n" + (ramBox?.innerText || "").trim(),
                 "=== COMPOSER MATRIX (INPUT) ===\n" + (inputBox?.value || "").trim(),
                 "=== MODEL OUTPUT (CANVAS VIEWER) ===\n" + (canvasBox?.innerText || "").trim()
             ].join("\n\n>>>>>>>>>\n\n");
+        }
+
+        async function syncSessionLogNow() {
+            if (!invoke) return;
+            try {
+                await invoke("sync_session_log", { content: buildSessionLogText() });
+            } catch (_) {}
         }
 
         async function saveSessionLogManual() {
@@ -1421,6 +1953,7 @@ async function confirmSelectModelRequester() {
             const content = buildSessionLogText();
             const filename = `${formatLocalDateStamp()}_IaOS-WB_Session_Data.txt`;
             try {
+                await invoke("sync_session_log", { content });
                 await invoke("save_session_log", { content, filename });
                 if (btn) {
                     const orig = btn.textContent;
@@ -1483,6 +2016,7 @@ async function confirmSelectModelRequester() {
             const rawVal = inputBox.value.trim();
             if (!rawVal) return;
             inputBox.value = "";
+            syncEditor();
 
             const activeModel = getActiveModelName();
             const activeArchive = archiveSelector?.value || "";
@@ -1492,8 +2026,7 @@ async function confirmSelectModelRequester() {
                 : rawVal;
 
             if (eParEnabled) {
-                canvasBox.innerHTML += `<div style="border-bottom:1px solid #27272a;padding-bottom:10px;margin-bottom:12px;"><div class="text-amber-400 font-bold" style="margin-bottom:4px;">[ePar RUST PIPELINE] -> Segmented Thought-Units:</div><pre style="background:#030303;color:#22d3ee;padding:8px;border:1px solid #18181b;border-radius:4px;">${escapeHtml(payloadPacket)}</pre></div>`;
-                canvasBox.scrollTop = canvasBox.scrollHeight;
+                appendCanvasHtml(`<div style="border-bottom:1px solid #27272a;padding-bottom:10px;margin-bottom:12px;"><div class="text-amber-400 font-bold" style="margin-bottom:4px;">[ePar RUST PIPELINE] -> Segmented Thought-Units:</div><pre style="background:#030303;color:#22d3ee;padding:8px;border:1px solid #18181b;border-radius:4px;">${linkifyEscapedText(escapeHtml(payloadPacket))}</pre></div>`);
             }
 
             if (historyBox) {
@@ -1514,17 +2047,16 @@ async function confirmSelectModelRequester() {
                 });
                 const recvDate = new Date();
                 const timingSummary = `Start: ${formatIaTimestamp(sentDate)} | Finish: ${formatIaTimestamp(recvDate)} — This prompt took "${activeModel}" ${formatDurationMinSec((performance.now() - sentPerf) / 1000)}`;
-                timingLogLines.push(timingSummary);
+                window.modelTimingEntries.push(timingSummary);
 
                 await switchArchiveFile();
 
-                canvasBox.innerHTML += `<div style="border-bottom:1px solid #18181b;padding-bottom:10px;margin-top:6px;margin-bottom:12px;"><div class="text-emerald-400 font-bold" style="margin-bottom:4px;">[Sovereign Response Matrix] -> Output Sensed:</div><div style="background:rgba(0,0,0,0.6);color:#34d399;padding:8px;border:1px solid #18181b;border-radius:4px;white-space:pre-wrap;">${escapeHtml(result)}</div><div class="text-amber-300" style="font-size:11px;margin-top:6px;">${escapeHtml(timingSummary)}</div></div>`;
-                canvasBox.scrollTop = canvasBox.scrollHeight;
+                appendCanvasHtml(`<div style="border-bottom:1px solid #18181b;padding-bottom:10px;margin-top:6px;margin-bottom:12px;"><div class="text-emerald-400 font-bold" style="margin-bottom:4px;">[Sovereign Response Matrix] -> Output Sensed:</div><div style="background:rgba(0,0,0,0.6);color:#34d399;padding:8px;border:1px solid #18181b;border-radius:4px;white-space:pre-wrap;">${linkifyEscapedText(escapeHtml(result))}</div><div class="text-amber-300" style="font-size:11px;margin-top:6px;">${escapeHtml(timingSummary)}</div></div>`);
                 busStatus.textContent = "READY (0x0)";
+                await syncSessionLogNow();
             } catch (err) {
                 busStatus.textContent = "BUS_ERROR (0x7F)";
-                canvasBox.innerHTML += `<div class="text-red-500 font-bold" style="margin-top:8px;">[EXECUTION EXCEPTION]: <pre style="color:#f87171;">${escapeHtml(String(err))}</pre></div>`;
-                canvasBox.scrollTop = canvasBox.scrollHeight;
+                appendCanvasHtml(`<div class="text-red-500 font-bold" style="margin-top:8px;">[EXECUTION EXCEPTION]: <pre style="color:#f87171;">${linkifyEscapedText(escapeHtml(String(err)))}</pre></div>`);
             } finally {
                 setStreamRunningState(false);
             }
@@ -1556,6 +2088,10 @@ async function confirmSelectModelRequester() {
                 }).catch(() => {});
             }
         });
+
+        setInterval(() => {
+            syncSessionLogNow();
+        }, 15000);
 
         const splitContainer = document.getElementById('split-container');
         const leftCol = document.getElementById('left-col');
@@ -1596,6 +2132,7 @@ async function confirmSelectModelRequester() {
                 ramBox.innerText = `[SYS_BOOT] ZORROV architecture active.\n[ENVyRAM] Pool monitored.\n[MONITOR] Scanning live configuration metrics...`;
             }
             applyWorkspaceTheme(0, false);
+            syncEditor();
             setStreamRunningState(false);
             if (!invoke) return;
 
@@ -1629,6 +2166,7 @@ async function confirmSelectModelRequester() {
                 }
 
                 await loadSquareCornerIcon();
+                await syncSessionLogNow();
 
                 if (historyBox) {
                     historyBox.innerText += "\n[ENVyRAM CORE] Active environment initialization loop complete.";

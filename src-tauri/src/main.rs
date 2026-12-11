@@ -2,19 +2,24 @@
 
 use chrono::Local;
 use iaml_core::epar::format_epar_document;
-/// use iaml_core::mcfg::{McfgEvent, McfgScanner}; Removed after SpacerLine rebuild - GII 5 XII 2026
 use iatp_registry::validate_registry_iaml;
+use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::collections::HashMap;
 use std::fs;
 use std::future::Future;
-use std::io::{BufRead, BufReader, Write};
-use std::path::{Path, PathBuf};
+use std::io::BufReader;
+#[cfg(target_os = "windows")]
+use std::os::windows::process::CommandExt;
+use std::path::{Component, Path, PathBuf};
+use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::api::dialog::FileDialogBuilder;
-use tauri::{Manager, RunEvent, WindowBuilder, WindowEvent, WindowUrl};
+use tauri::{Manager, RunEvent, State, WindowBuilder, WindowEvent, WindowUrl};
+
+const DISCOVERY_TIMEOUT_MS: u64 = 1500;
 
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug)]
 struct MCFGSubItem {
@@ -82,6 +87,68 @@ struct StreamCancelState(Arc<AtomicBool>);
 fn stop_model_stream(cancel_state: tauri::State<'_, StreamCancelState>) -> String {
     cancel_state.0.store(true, Ordering::SeqCst);
     "Kill switch signaled: stopping active model stream.".to_string()
+}
+
+/// Formats a structured IaML/MCP status or error response envelope
+fn format_mcp_envelope(status: &str, code: &str, reason: &str, detail: Option<&str>) -> String {
+    let clean_reason = reason.replace('\'', "\"");
+    match detail {
+        Some(d) if !d.trim().is_empty() => format!(
+            ":IaML.Response.\n  :Meta.Status. '{}'\n  :Error.Code. '{}'\n  :Reason. '{}'\n  :Detail. '{}'\n:eIaML.Response.",
+            status,
+            code,
+            clean_reason,
+            d.trim().replace('\'', "\"")
+        ),
+        _ => format!(
+            ":IaML.Response.\n  :Meta.Status. '{}'\n  :Error.Code. '{}'\n  :Reason. '{}'\n:eIaML.Response.",
+            status, code, clean_reason
+        ),
+    }
+}
+
+/// Normalizes backslashes to forward slashes and blocks parent directory traversal (`..`)
+fn sanitize_rel_path(raw: &str, allowed_root: Option<&Path>) -> Result<PathBuf, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err("ZeroCycleDrop: empty path.".to_string());
+    }
+
+    if trimmed.contains("../") || trimmed.contains("..\\") || trimmed == ".." {
+        return Err("ZeroCycleDrop: directory traversal blocked.".to_string());
+    }
+
+    let normalized = trimmed.replace('\\', "/");
+    let mut clean_rel = PathBuf::new();
+
+    for comp in Path::new(&normalized).components() {
+        match comp {
+            Component::Normal(part) => clean_rel.push(part),
+            Component::CurDir => {}
+            Component::ParentDir => {
+                return Err("ZeroCycleDrop: parent directory traversal blocked.".to_string());
+            }
+            Component::RootDir | Component::Prefix(_) => {
+                if allowed_root.is_none() {
+                    clean_rel.push(comp.as_os_str());
+                } else {
+                    return Err("ZeroCycleDrop: rooted or drive path not allowed.".to_string());
+                }
+            }
+        }
+    }
+
+    if let Some(root) = allowed_root {
+        let joined = root.join(&clean_rel);
+        let root_canon = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
+        let target_canon = joined.canonicalize().unwrap_or_else(|_| joined.clone());
+        if !target_canon.starts_with(&root_canon) {
+            return Err("ZeroCycleDrop: resolved path escapes allowed root.".to_string());
+        }
+        Ok(target_canon)
+    } else {
+        Ok(clean_rel)
+    }
 }
 
 /// Zero-dependency UTC YYYY-MM-DD formatter using std::time
@@ -161,7 +228,6 @@ fn ollama_base_url() -> String {
     }
 }
 
-const ICON_LONG_BYTES: &[u8] = include_bytes!("../../icons/icon-long.ico");
 const ICON_DEFAULT_BYTES: &[u8] = include_bytes!("../../icons/icon.ico");
 const BASIC_GUIDE_BYTES: &[u8] = br#":Guide.Name. Value="IaML_QuickStart"
 :Guide.Title. Value="IaML QuickStart Guide"
@@ -267,7 +333,6 @@ Cross-Guide Linking & History
 "#;
 
 const BUNDLED_ASSETS: &[(&str, &[u8])] = &[
-    ("icons/icon-long.ico", ICON_LONG_BYTES),
     ("icons/icon.ico", ICON_DEFAULT_BYTES),
     ("D/.HZE", include_bytes!("../../D/.HZE")),
     ("H/.NEY", include_bytes!("../../H/.NEY")),
@@ -291,8 +356,6 @@ const BUNDLED_ASSETS: &[(&str, &[u8])] = &[
     ("IaMLGuides/IaOS_MenuConfig Editing.guide", include_bytes!("../../IaMLGuides/IaOS_MenuConfig Editing.guide")),
     ("IaMLGuides/IaOS_WB_MenuEditing-for-ALL.guide", include_bytes!("../../IaMLGuides/IaOS_WB_MenuEditing-for-ALL.guide")),
     ("IaMLGuides/IaOS_MenuConfig Specification.guide", include_bytes!("../../IaMLGuides/IaOS_MenuConfig Specification.guide")),
-    ("IaMLGuides/IaOS-WB_Menu_Editing.guide", include_bytes!("../../IaMLGuides/IaOS-WB_Menu_Editing.guide")),
-
 ];
 
 /// Ensures all workspace directories and bundled starter assets exist under app_root_dir()
@@ -377,42 +440,45 @@ fn flush_session_log_on_close(app_handle: &tauri::AppHandle) {
 }
 
 fn resolve_learning_path(filename: &str) -> Result<PathBuf, String> {
-    if filename.contains("..") {
-        return Err("Dodo Guard: Directory traversal blocked.".to_string());
+    let trimmed = filename.trim();
+    if trimmed.contains("..") {
+        return Err("Dodo Guard / ZeroCycleDrop: Directory traversal blocked.".to_string());
     }
+    let normalized = trimmed.replace('\\', "/");
     let learning_dir = app_root_dir().join("learning");
-    let p = Path::new(filename);
+    let p = Path::new(&normalized);
     if p.is_absolute() {
         Ok(p.to_path_buf())
-    } else if filename.contains('/') || filename.contains('\\') {
-        Ok(app_root_dir().join(filename.trim_start_matches("./").trim_start_matches(".\\")))
+    } else if normalized.contains('/') {
+        Ok(app_root_dir().join(normalized.trim_start_matches("./")))
     } else {
-        Ok(learning_dir.join(filename))
+        Ok(learning_dir.join(normalized))
     }
 }
 
 fn resolve_guide_path(filename: &str) -> Result<PathBuf, String> {
     let trimmed = filename.trim();
     if trimmed.contains("..") {
-        return Err("Dodo Guard: Directory traversal blocked in .guide path.".to_string());
+        return Err("Dodo Guard / ZeroCycleDrop: Directory traversal blocked in .guide path.".to_string());
     }
     if trimmed.is_empty() {
         return Err("Dodo Guard: Empty .guide filename.".to_string());
     }
 
+    let normalized = trimmed.replace('\\', "/");
     let root = app_root_dir();
-    let p = Path::new(trimmed);
+    let p = Path::new(&normalized);
     let candidate = if p.is_absolute() {
         p.to_path_buf()
-    } else if trimmed.contains('/') || trimmed.contains('\\') {
-        root.join(trimmed.trim_start_matches("./").trim_start_matches(".\\"))
+    } else if normalized.contains('/') {
+        root.join(normalized.trim_start_matches("./"))
     } else {
         let guides_dir = root.join("IaMLGuides");
-        let in_guides = guides_dir.join(trimmed);
+        let in_guides = guides_dir.join(&normalized);
         if in_guides.exists() {
             in_guides
         } else {
-            root.join(trimmed)
+            root.join(&normalized)
         }
     };
 
@@ -1385,7 +1451,7 @@ fn sanitize_mcfg_filename(filename: &str) -> Result<String, String> {
         return Err("MCFG filename cannot be empty.".to_string());
     }
     if trimmed.contains("..") || trimmed.contains('/') || trimmed.contains('\\') {
-        return Err("Invalid MCFG filename: path traversal is not allowed.".to_string());
+        return Err("ZeroCycleDrop: Invalid MCFG filename; path traversal is not allowed.".to_string());
     }
     if !trimmed.ends_with(".mcfg") {
         return Err("Invalid MCFG filename: must end with '.mcfg'.".to_string());
@@ -1506,7 +1572,7 @@ fn normalize_mcfg_value(raw: &str) -> String {
 #[tauri::command]
 async fn load_menu_config(filename: String) -> Result<Vec<MCFGMenu>, String> {
     if filename.contains("..") || filename.contains('/') || filename.contains('\\') {
-        return Err("Dodo Guard: Invalid .mcfg filename.".to_string());
+        return Err("Dodo Guard / ZeroCycleDrop: Invalid .mcfg filename.".to_string());
     }
 
     let target_path = app_root_dir().join("menus").join(filename);
@@ -1550,29 +1616,27 @@ async fn load_menu_config(filename: String) -> Result<Vec<MCFGMenu>, String> {
                     active_item_idx = Some(menu_registry[m_idx].items.len() - 1);
                 }
                 in_subitem = false;
-
-} else if line.starts_with(":SpacerLine.") {
-    if in_subitem {
-        if let (Some(m_idx), Some(i_idx)) = (active_menu_idx, active_item_idx) {
-            menu_registry[m_idx].items[i_idx].sub_items.push(MCFGSubItem {
-                label: "---".to_string(),
-                shortcut: None,
-                action_type: "Spacer".to_string(),
-                action_value: "spacer".to_string(),
-            });
-        }
-    } else if let Some(m_idx) = active_menu_idx {
-        menu_registry[m_idx].items.push(MCFGItem {
-            label: "---".to_string(),
-            shortcut: None,
-            action_type: "Spacer".to_string(),
-            action_value: "spacer".to_string(),
-            sub_items: Vec::new(),
-        });
-        active_item_idx = Some(menu_registry[m_idx].items.len() - 1);
-    }
-
-    in_subitem = false;
+            } else if line.starts_with(":SpacerLine.") {
+                if in_subitem {
+                    if let (Some(m_idx), Some(i_idx)) = (active_menu_idx, active_item_idx) {
+                        menu_registry[m_idx].items[i_idx].sub_items.push(MCFGSubItem {
+                            label: "---".to_string(),
+                            shortcut: None,
+                            action_type: "Spacer".to_string(),
+                            action_value: "spacer".to_string(),
+                        });
+                    }
+                } else if let Some(m_idx) = active_menu_idx {
+                    menu_registry[m_idx].items.push(MCFGItem {
+                        label: "---".to_string(),
+                        shortcut: None,
+                        action_type: "Spacer".to_string(),
+                        action_value: "spacer".to_string(),
+                        sub_items: Vec::new(),
+                    });
+                    active_item_idx = Some(menu_registry[m_idx].items.len() - 1);
+                }
+                in_subitem = false;
             } else if let Some(rest) = line.strip_prefix(":SubItem.") {
                 if let (Some(m_idx), Some(i_idx)) = (active_menu_idx, active_item_idx) {
                     let label = unquote_mcfg_arg(rest).trim().trim_matches('"').to_string();
@@ -1749,19 +1813,17 @@ async fn scan_cargo() -> Result<Vec<String>, String> {
     .map_err(|e| format!("Task join error: {}", e))?;
 
     let client = reqwest::Client::builder()
-        .timeout(Duration::from_millis(1500))
+        .timeout(Duration::from_millis(DISCOVERY_TIMEOUT_MS))
         .build();
 
     if let Ok(ref client) = client {
         let tags_url = format!("{}/api/tags", ollama_base_url());
         if let Ok(response) = client.get(&tags_url).send().await {
-            if let Ok(text) = response.text().await {
-                if let Ok(parsed_json) = serde_json::from_str::<serde_json::Value>(&text) {
-                    if let Some(list) = parsed_json.get("models").and_then(|m| m.as_array()) {
-                        for item in list {
-                            if let Some(name) = item.get("name").and_then(|n| n.as_str()) {
-                                models.push(name.to_string());
-                            }
+            if let Ok(parsed_json) = response.json::<serde_json::Value>().await {
+                if let Some(list) = parsed_json.get("models").and_then(|m| m.as_array()) {
+                    for item in list {
+                        if let Some(name) = item.get("name").and_then(|n| n.as_str()) {
+                            models.push(name.to_string());
                         }
                     }
                 }
@@ -1770,13 +1832,11 @@ async fn scan_cargo() -> Result<Vec<String>, String> {
 
         for endpoint_url in extra_openai_endpoints() {
             if let Ok(response) = client.get(&endpoint_url).send().await {
-                if let Ok(text) = response.text().await {
-                    if let Ok(parsed_json) = serde_json::from_str::<serde_json::Value>(&text) {
-                        if let Some(list) = parsed_json.get("data").and_then(|d| d.as_array()) {
-                            for item in list {
-                                if let Some(id) = item.get("id").and_then(|v| v.as_str()) {
-                                    models.push(id.to_string());
-                                }
+                if let Ok(parsed_json) = response.json::<serde_json::Value>().await {
+                    if let Some(list) = parsed_json.get("data").and_then(|d| d.as_array()) {
+                        for item in list {
+                            if let Some(id) = item.get("id").and_then(|v| v.as_str()) {
+                                models.push(id.to_string());
                             }
                         }
                     }
@@ -2001,25 +2061,37 @@ async fn pipe_stream(
     }
 }
 
-#[tauri::command]
-async fn execute_system_shell(cmd_str: String) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || {
+#[derive(Default)]
+struct LastShellOutput(Mutex<String>);
+
+#[tauri::command(rename_all = "camelCase")]
+async fn execute_system_shell(
+    cmd_str: String,
+    shell_state: State<'_, LastShellOutput>,
+) -> Result<String, String> {
+    let cleaned_cmd = normalize_shell_cmd(&cmd_str);
+
+    let result = tauri::async_runtime::spawn_blocking(move || {
         #[cfg(target_os = "windows")]
-        let output = std::process::Command::new("cmd")
-            .args(["/C", &cmd_str])
-            .current_dir(app_root_dir())
-            .output();
+        let output = {
+            const CREATE_NO_WINDOW: u32 = 0x08000000;
+            let mut cmd = std::process::Command::new("cmd");
+            cmd.args(["/C", &cleaned_cmd])
+                .current_dir(app_root_dir())
+                .creation_flags(CREATE_NO_WINDOW);
+            cmd.output()
+        };
 
         #[cfg(not(target_os = "windows"))]
         let output = std::process::Command::new("sh")
-            .args(["-c", &cmd_str])
+            .args(["-c", &cleaned_cmd])
             .current_dir(app_root_dir())
             .output();
 
         match output {
             Ok(out) => {
-                let stdout = String::from_utf8_lossy(&out.stdout).to_string();
-                let stderr = String::from_utf8_lossy(&out.stderr).to_string();
+                let stdout = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
+                let stderr = String::from_utf8_lossy(&out.stderr).replace("\r\n", "\n");
                 if out.status.success() {
                     Ok(stdout)
                 } else {
@@ -2030,10 +2102,44 @@ async fn execute_system_shell(cmd_str: String) -> Result<String, String> {
         }
     })
     .await
-    .map_err(|e| format!("Task join error: {}", e))?
+    .map_err(|e| format!("Task join error: {}", e))?;
+
+    if let Ok(ref stdout) = result {
+        if let Ok(mut guard) = shell_state.0.lock() {
+            *guard = stdout.clone();
+        }
+    }
+
+    result
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
+fn get_last_shell_output(shell_state: State<'_, LastShellOutput>) -> String {
+    shell_state
+        .0
+        .lock()
+        .map(|g| g.clone())
+        .unwrap_or_default()
+}
+
+fn normalize_shell_cmd(raw: &str) -> String {
+    let mut s = raw.trim().to_string();
+    // Unescape literal \" if the .mcfg parser left escape backslashes in place
+    if s.contains("\\\"") {
+        s = s.replace("\\\"", "\"");
+    }
+    // Strip outer wrapping quotes if the entire command string is enclosed in "..."
+    if s.len() >= 2 && s.starts_with('"') && s.ends_with('"') {
+        let inner = &s[1..s.len() - 1];
+        // Only strip outer quotes if there isn't a second quoted executable inside
+        if !inner.starts_with('"') {
+            s = inner.to_string();
+        }
+    }
+    s
+}
+
+#[tauri::command(rename_all = "camelCase")]
 async fn execute_zorro_hotplug(target_path: String) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let (clean_path, payload) = match target_path.split_once('|') {
@@ -2041,11 +2147,8 @@ async fn execute_zorro_hotplug(target_path: String) -> Result<String, String> {
             None => (target_path.trim(), None),
         };
 
-        if clean_path.contains("..") {
-            return Err("Dodo Guard: Relative traversal tokens (..) blocked.".to_string());
-        }
-
-        let mut root_path = app_root_dir().join(clean_path);
+        let safe_rel = sanitize_rel_path(clean_path, None)?;
+        let mut root_path = app_root_dir().join(&safe_rel);
         if !root_path.exists() && root_path.extension().is_none() {
             let with_exe = root_path.with_extension("exe");
             if with_exe.exists() {
@@ -2054,13 +2157,25 @@ async fn execute_zorro_hotplug(target_path: String) -> Result<String, String> {
         }
 
         if !root_path.exists() {
-            return Err(format!("ZorroV_ERR: Path [{}] unresolved.", clean_path));
+            return Err(format_mcp_envelope(
+                "ERROR",
+                "ZORROV_PATH_UNRESOLVED",
+                "Target path does not exist",
+                Some(clean_path),
+            ));
         }
 
         if let Some(raw_payload) = payload {
             if root_path.is_file() {
                 let rpc_output = adapter_mcp_2026::run_stdio_jsonrpc(&root_path, raw_payload)
-                    .map_err(|e| format!("ZorroV_ERR: {}", e))?;
+                    .map_err(|e| {
+                        format_mcp_envelope(
+                            "ERROR",
+                            "ZORROV_MCP_RPC_FAILED",
+                            &e.to_string(),
+                            Some(&root_path.display().to_string()),
+                        )
+                    })?;
                 return Ok(format!(
                     "[ZorroV MCP ECHO]: {}\n{}",
                     root_path.display(),
@@ -2069,7 +2184,7 @@ async fn execute_zorro_hotplug(target_path: String) -> Result<String, String> {
             }
         }
 
-        let mut structural_map = format!("[ZorroV HOTPLUG MAP]: {}\n", clean_path);
+        let mut structural_map = format!("[ZorroV HOTPLUG MAP]: {}\n", safe_rel.display());
         if let Ok(entries) = fs::read_dir(root_path) {
             for entry in entries.flatten() {
                 let meta = entry.metadata();
@@ -2095,15 +2210,23 @@ async fn execute_zorro_hotplug(target_path: String) -> Result<String, String> {
 #[tauri::command]
 async fn execute_zorrov_mcp(binary_path: String, json_rpc_line: String) -> Result<String, String> {
     if binary_path.contains("..") {
-        return Err("Dodo Guard: Relative traversal tokens (..) blocked in MCP path.".to_string());
+        return Err(format_mcp_envelope(
+            "ERROR",
+            "ZERO_CYCLE_DROP",
+            "Relative traversal tokens (..) blocked in MCP path",
+            Some(&binary_path),
+        ));
     }
 
     tauri::async_runtime::spawn_blocking(move || {
-        let clean_rel = binary_path
-            .trim_start_matches("./")
-            .trim_start_matches(".\\");
-        let mut resolved = if Path::new(&binary_path).is_absolute() {
-            PathBuf::from(&binary_path)
+        use std::io::{BufRead, Read, Write};
+        use std::sync::mpsc;
+        use std::thread;
+
+        let normalized = binary_path.trim().replace('\\', "/");
+        let clean_rel = normalized.trim_start_matches("./");
+        let mut resolved = if Path::new(&normalized).is_absolute() {
+            PathBuf::from(&normalized)
         } else {
             app_root_dir().join(clean_rel)
         };
@@ -2116,36 +2239,147 @@ async fn execute_zorrov_mcp(binary_path: String, json_rpc_line: String) -> Resul
             }
         }
 
+        let resolved_display = resolved.display().to_string();
         let mut child = std::process::Command::new(&resolved)
             .current_dir(app_root_dir())
             .stdin(std::process::Stdio::piped())
             .stdout(std::process::Stdio::piped())
-            .stderr(std::process::Stdio::null())
+            .stderr(std::process::Stdio::piped())
             .spawn()
-            .map_err(|e| format!("ZorroV failed to mount '{}': {}", resolved.display(), e))?;
+            .map_err(|e| {
+                format_mcp_envelope(
+                    "ERROR",
+                    "MCP_SPAWN_FAILED",
+                    &e.to_string(),
+                    Some(&resolved_display),
+                )
+            })?;
 
         if let Some(mut stdin) = child.stdin.take() {
-            let _ = writeln!(stdin, "{}", json_rpc_line);
-            let _ = stdin.flush();
+            if let Err(e) = writeln!(stdin, "{}", json_rpc_line).and_then(|_| stdin.flush()) {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(format_mcp_envelope(
+                    "ERROR",
+                    "MCP_STDIN_WRITE_FAILED",
+                    &e.to_string(),
+                    Some(&resolved_display),
+                ));
+            }
         }
 
-        let stdout = child.stdout.take().ok_or("Missing MCP stdout pipe")?;
-        let mut reader = BufReader::new(stdout);
-        let mut response_line = String::new();
-        let start = Instant::now();
+        let stdout = child.stdout.take().ok_or_else(|| {
+            let _ = child.kill();
+            let _ = child.wait();
+            format_mcp_envelope(
+                "ERROR",
+                "MCP_NO_STDOUT",
+                "Missing MCP stdout pipe",
+                Some(&resolved_display),
+            )
+        })?;
+        let mut stderr_pipe = child.stderr.take();
 
-        let read_res = reader.read_line(&mut response_line);
+        let (tx, rx) = mpsc::channel();
+        thread::spawn(move || {
+            let mut reader = BufReader::new(stdout);
+            let mut line = String::new();
+            let mut non_json_lines: Vec<String> = Vec::new();
+            let mut found_json: Option<String> = None;
+
+            loop {
+                line.clear();
+                match reader.read_line(&mut line) {
+                    Ok(0) => break, // EOF
+                    Ok(_) => {
+                        let trimmed = line.trim();
+                        if trimmed.is_empty() {
+                            continue;
+                        }
+                        if serde_json::from_str::<serde_json::Value>(trimmed).is_ok() {
+                            found_json = Some(trimmed.to_string());
+                            break;
+                        }
+                        non_json_lines.push(trimmed.to_string());
+                    }
+                    Err(e) => {
+                        let _ = tx.send(Err(format!("Pipe read error: {}", e)));
+                        return;
+                    }
+                }
+            }
+
+            let _ = tx.send(Ok((found_json, non_json_lines)));
+        });
+
+        let timeout = Duration::from_secs(5);
+        let worker_result = match rx.recv_timeout(timeout) {
+            Ok(res) => res,
+            Err(mpsc::RecvTimeoutError::Timeout) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(format_mcp_envelope(
+                    "TIMEOUT",
+                    "MCP_TIMEOUT",
+                    "ZorroV MCP timeout (>5s): Dodo Guard severed pipe",
+                    Some(&resolved_display),
+                ));
+            }
+            Err(mpsc::RecvTimeoutError::Disconnected) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(format_mcp_envelope(
+                    "ERROR",
+                    "MCP_WORKER_DISCONNECTED",
+                    "MCP reader thread exited unexpectedly",
+                    Some(&resolved_display),
+                ));
+            }
+        };
+
+        // Drain any remaining stdout/stderr in bounded helper threads so a chatty
+        // child cannot block child.wait() after we finish reading its JSON response.
         let _ = child.kill();
         let _ = child.wait();
 
-        if start.elapsed() > Duration::from_secs(5) {
-            return Err("ZorroV MCP timeout (>5s): Dodo Guard severed pipe.".to_string());
+        let mut stderr_text = String::new();
+        if let Some(mut err_pipe) = stderr_pipe.take() {
+            let _ = err_pipe.read_to_string(&mut stderr_text);
         }
-        read_res.map_err(|e| format!("ZorroV pipe read error: {}", e))?;
+
+        let (found_json, non_json_lines) = worker_result.map_err(|e| {
+            format_mcp_envelope(
+                "ERROR",
+                "MCP_PIPE_READ_ERROR",
+                &e,
+                Some(if stderr_text.trim().is_empty() {
+                    &resolved_display
+                } else {
+                    stderr_text.trim()
+                }),
+            )
+        })?;
+
+        let detail = if !stderr_text.trim().is_empty() {
+            stderr_text.trim().to_string()
+        } else if !non_json_lines.is_empty() {
+            format!("Non-JSON stdout lines: {}", non_json_lines.join(" | "))
+        } else {
+            resolved_display.clone()
+        };
+
+        let valid_json_line = found_json.ok_or_else(|| {
+            format_mcp_envelope(
+                "ERROR",
+                "MCP_INVALID_OR_EMPTY_STDOUT",
+                "MCP child produced no valid JSON-RPC line on stdout",
+                Some(&detail),
+            )
+        })?;
 
         Ok(format!(
             ":IaML.MCP.ToolResult.\n  :Meta.Status. SUCCESS_PROCESSING\n  :Meta.Engine. ZorroV_AutoConfig\n  :Ia.eHum.\n    {}\n  :eIa.eHum.\n:eIaML.MCP.ToolResult.",
-            response_line.trim()
+            valid_json_line
         ))
     })
     .await
@@ -2172,7 +2406,7 @@ async fn generate_registry_entry(
     let node = node_name.trim().to_string();
 
     if node.is_empty() || node.contains('/') || node.contains('\\') || node.contains("..") {
-        return Err("Dodo Guard: Invalid node name.".to_string());
+        return Err("Dodo Guard / ZeroCycleDrop: Invalid node name.".to_string());
     }
     if ctry.len() != 2 || !ctry.chars().all(|c| c.is_ascii_alphabetic()) {
         return Err("Dodo Guard: Country code must be a 2-letter ISO code (e.g., au, us, fr).".to_string());
@@ -2235,9 +2469,13 @@ async fn generate_registry_entry(
 #[tauri::command]
 async fn verify_registry_node(file_path: String) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let path = Path::new(&file_path);
+        if file_path.contains("../") || file_path.contains("..\\") {
+            return Err("[DODO SCANNER REJECTED] ZeroCycleDrop: Path traversal in descriptor path.".to_string());
+        }
+        let normalized = file_path.trim().replace('\\', "/");
+        let path = Path::new(&normalized);
         let content = fs::read_to_string(path)
-            .map_err(|e| format!("Failed to read descriptor '{}': {}", file_path, e))?;
+            .map_err(|e| format!("Failed to read descriptor '{}': {}", normalized, e))?;
 
         if path
             .extension()
@@ -2346,9 +2584,7 @@ fn get_viewer_icon() -> String {
 fn get_system_icon() -> Result<String, String> {
     let root = app_root_dir();
     let candidate_paths = [
-        root.join("icons").join("icon-long.ico"),
         root.join("icons").join("icon.ico"),
-        PathBuf::from("icons/icon-long.ico"),
         PathBuf::from("icons/icon.ico"),
     ];
 
@@ -2360,7 +2596,7 @@ fn get_system_icon() -> Result<String, String> {
         }
     }
 
-    Ok(format!("data:image/x-icon;base64,{}", to_base64(ICON_LONG_BYTES)))
+    Ok(format!("data:image/x-icon;base64,{}", to_base64(ICON_DEFAULT_BYTES)))
 }
 
 // SESSION LOGs - Added AB 1 XII 2026 to output full Session Logs on close - GII 1 XII 2026
@@ -2396,7 +2632,7 @@ struct EditorFilePayload {
     content: String,
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn open_any_editor_file(
     initial_path: Option<String>,
 ) -> Result<Option<EditorFilePayload>, String> {
@@ -2405,12 +2641,16 @@ async fn open_any_editor_file(
 
     if let Some(ref p) = initial_path {
         let trimmed = p.trim();
+        if trimmed.contains("../") || trimmed.contains("..\\") {
+            return Err("ZeroCycleDrop: Directory traversal blocked in initial path.".to_string());
+        }
         if !trimmed.is_empty() {
-            let candidate = PathBuf::from(trimmed);
+            let normalized = trimmed.replace('\\', "/");
+            let candidate = PathBuf::from(&normalized);
             let resolved = if candidate.is_absolute() {
                 candidate
             } else {
-                root.join(trimmed.trim_start_matches("./").trim_start_matches(".\\"))
+                root.join(normalized.trim_start_matches("./"))
             };
 
             if resolved.is_dir() && resolved.exists() {
@@ -2464,9 +2704,7 @@ async fn open_any_editor_file(
     }))
 }
 
-
-
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn save_any_editor_file(
     path: Option<String>,
     suggested_name: Option<String>,
@@ -2491,7 +2729,7 @@ async fn save_any_editor_file(
         if let Some(ref sug) = suggested_name {
             let clean_sug = sug.trim();
             if !clean_sug.is_empty() {
-                let sug_path = PathBuf::from(clean_sug);
+                let sug_path = PathBuf::from(clean_sug.replace('\\', "/"));
                 if let Some(parent) = sug_path.parent() {
                     if !parent.as_os_str().is_empty() {
                         let dir_path = if parent.is_absolute() {
@@ -2551,9 +2789,6 @@ async fn save_any_editor_file(
     }))
 }
 
-use serde::{Deserialize, Serialize};
-use std::process::Command;
-
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 struct WorkbenchSettings {
@@ -2608,7 +2843,7 @@ struct ModelDiscoveryReport {
     note: Option<String>,
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn discover_ollama_models(
     preferred_host: Option<String>,
     extra_hosts: Option<Vec<String>>,
@@ -2684,17 +2919,22 @@ async fn discover_ollama_models(
     }
 
     let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(4))
+        .timeout(std::time::Duration::from_millis(DISCOVERY_TIMEOUT_MS))
         .build()
         .map_err(|e| format!("HTTP client error: {e}"))?;
 
     for host in hosts {
-        let url = format!("{host}/api/tags");
-        checked_endpoints.push(url.clone());
-        match client.get(&url).send().await {
+        let normalized_host = if host.starts_with("http://") || host.starts_with("https://") {
+            host
+        } else {
+            format!("http://{host}")
+        };
+        let tags_url = format!("{normalized_host}/api/tags");
+        checked_endpoints.push(tags_url.clone());
+        match client.get(&tags_url).send().await {
             Ok(resp) if resp.status().is_success() => {
                 if active_endpoint.is_none() {
-                    active_endpoint = Some(host.clone());
+                    active_endpoint = Some(normalized_host.clone());
                 }
                 match resp.json::<serde_json::Value>().await {
                     Ok(val) => {
@@ -2713,11 +2953,37 @@ async fn discover_ollama_models(
                             }
                         }
                     }
-                    Err(e) => errors.push(format!("{url} JSON parse error: {e}")),
+                    Err(e) => errors.push(format!("{tags_url} JSON parse error: {e}")),
                 }
             }
-            Ok(resp) => errors.push(format!("{url} -> HTTP {}", resp.status())),
-            Err(e) => errors.push(format!("{url} -> {e}")),
+            Ok(resp) => errors.push(format!("{tags_url} -> HTTP {}", resp.status())),
+            Err(e) => errors.push(format!("{tags_url} -> {e}")),
+        }
+
+        let v1_url = if normalized_host.ends_with("/v1") {
+            format!("{normalized_host}/models")
+        } else {
+            format!("{normalized_host}/v1/models")
+        };
+        checked_endpoints.push(v1_url.clone());
+        if let Ok(resp) = client.get(&v1_url).send().await {
+            if resp.status().is_success() {
+                if active_endpoint.is_none() {
+                    active_endpoint = Some(normalized_host.clone());
+                }
+                if let Ok(val) = resp.json::<serde_json::Value>().await {
+                    if let Some(arr) = val.get("data").and_then(|d| d.as_array()) {
+                        for item in arr {
+                            if let Some(id) = item.get("id").and_then(|v| v.as_str()) {
+                                let clean = id.trim().to_string();
+                                if !clean.is_empty() && !models.contains(&clean) {
+                                    models.push(clean);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -2741,7 +3007,7 @@ async fn discover_ollama_models(
     })
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 fn run_ollama_ping_script(
     model: String,
     prompt: Option<String>,
@@ -2781,19 +3047,22 @@ fn run_ollama_ping_script(
         cmd.creation_flags(0x08000000);
     }
 
+    let started = Instant::now();
     let output = cmd
         .output()
         .map_err(|e| format!("Failed to launch ollama_ping.ps1: {e}"))?;
+    let elapsed_ms = started.elapsed().as_millis();
 
     let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
     let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
 
     if output.status.success() {
-        Ok(if stdout.is_empty() {
+        let body = if stdout.is_empty() {
             "OK".to_string()
         } else {
             stdout
-        })
+        };
+        Ok(format!("{body} [timing: {elapsed_ms} ms]"))
     } else {
         Err(if stderr.is_empty() {
             stdout
@@ -2810,11 +3079,13 @@ fn main() {
         .manage(StreamCancelState::default())
         .manage(std::sync::Mutex::new(None::<GuideViewerPayload>))
         .manage(SessionLogState::default())
+        .manage(LastShellOutput::default())
         .invoke_handler(tauri::generate_handler![
             run_epar,
             list_mcfg_files,
             load_menu_config,
             execute_system_shell,
+            get_last_shell_output,
             execute_zorro_hotplug,
             execute_zorrov_mcp,
             generate_registry_entry,
@@ -2840,9 +3111,9 @@ fn main() {
             return_to_workbench,
             save_session_log,
             sync_session_log,
-            load_workbench_settings, 
-            save_workbench_settings, 
-            discover_ollama_models, 
+            load_workbench_settings,
+            save_workbench_settings,
+            discover_ollama_models,
             run_ollama_ping_script,
         ])
         .build(tauri::generate_context!())

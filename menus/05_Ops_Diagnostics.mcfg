@@ -1,55 +1,26 @@
-#### 5. `05_Ops_Diagnostics.mcfg` (Fixed Escaped Quotes/Newlines in `Concurrent Test A` & `Concurrent Test B`)
-
+#### 5. `05_Ops_Diagnostics.mcfg`
 :IaML.MenuConfig.Profile.
 :Profile.Identity. "05_Ops_Diagnostics"
 
 :Menu. "File & Ops"
-:Item. "Local Shell Ops"
-:SubItem. "List Local Models (ollama list)"
-:Action. -> :System.Shell. "ollama list"
-:SubItem. "Check Loaded Models (ollama ps)"
-:Action. -> :System.Shell. "ollama ps"
-:SubItem. "Inspect Model Metadata (Requester)"
-:Action. -> :System.Shell. "ollama show <SelectModelRequester>"
-:SpacerLine.
-:SubItem. "Ollama Speed & Latency Probe 11434"
-:Action. -> :System.Shell. "curl -s http://127.0.0.1:11434/api/tags"
-:SubItem. "Select Active Model (Requester)..."
-:Action. -> :ZorroV.ModelRequester.
-:SubItem. "Ping Current Active Model"
-:Action. -> :Ollama.PingActive.
-:SubItem. "Insert Active Model Into Composer"
-:Action. -> :TextInsert. "{{ACTIVE_MODEL}}"
-:SubItem. "Fast Ping (Requester)"
-:Action. -> :System.Shell. "ollama run <SelectModelRequester> --think=false --keepalive 30m OK"
-:SubItem. "Fast Ping (Current Model)"
-:Action. -> :System.Shell. "powershell -NoProfile -ExecutionPolicy Bypass -File tools\ollama_ping.ps1 -Model {{ACTIVE_MODEL}} -Prompt OK"
-:SubItem. "Warm Current Active Model (30m)"
-:Action. -> :System.Shell. "ollama run {{ACTIVE_MODEL}} --keepalive 30m OK"
-:SpacerLine.
-:SubItem. "Benchmark Load vs Eval (--verbose)"
-:Action. -> :System.Shell. "ollama run gemma4:12b --think=false --verbose OK"
-:SpacerLine.
-:SubItem. "Network Checks - Active Ports"
-:Action. -> :System.Shell. "netstat -ano"
 :Item. "You can Configure Menus"
 :SubItem. "IaOS.WB Menu Editing for ALL"
 :Action. -> :Guide.Open. "IaOS_WB_MenuEditing-for-ALL.guide"
-:SubItem. "IaOS.WB Menu Editing Guide 1"
-:Action. -> :Guide.Open. "IaOS_MenuConfig Editing.guide"
-:SubItem. "IaOS.WB Menu Editing Guide 2"
+:SubItem. "IaOS.WB Menu Editing Guide"
 :Action. -> :Guide.Open. "IaOS-WB_Menu_Editing.guide"
 :SubItem. "IaOS.WB Menu Editing Specs."
 :Action. -> :Guide.Open. "IaOS_MenuConfig Specification.guide"
 
 :Item. "Load Document..."
-:Shortcut. "Ctrl+O"
+:Shortcut. "Ctrl+L"
 :Action. -> :loadEditorFileNative(). "."
 :Item. "Save Document"
 :Shortcut. "Ctrl+S"
 :Action. -> :saveEditorFileNative(false). "."
 :Item. "Save Document As..."
 :Action. -> :saveAsEditorFileNative(true). "."
+:Item. "Save Session Log Now"
+:Action. -> :saveSessionLogManual(). ""
 :SpacerLine.
 :Item. "ZorroV Bus"
 :SubItem. "Refresh Models"
@@ -61,8 +32,22 @@
 :SubItem. "Refresh Learning"
 :Action. -> :ZorroV.Hotplug. "learning"
 :SpacerLine.
-:Item. "MCP Echo Healthcheck"
-:Action. -> :ZorroV.MCP. "./tools/mcp_echo.exe|{'jsonrpc':'2.0','id':1,'method':'tools/list','params':{}}"
+:Item. "MCP Ops"
+:SubItem. "MCP Echo Healthcheck"
+:Action. -> :ZorroV.MCP. "./tools/mcp_echo.exe|{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":{}}"
+:SubItem. "MCP Greet Tool (PS Wrapper)"
+:Action. -> :ZorroV.MCP. "./tools/mcp_greet_call.cmd|{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"greet\",\"arguments\":{\"name\":\"IaOS\"}}}"
+:SubItem. "Share File via MCP Requester"
+:Action. -> :ZorroV.MCP. "./tools/mcp_pick_file.cmd|{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"read_file\",\"arguments\":{}}}"
+:SubItem. "MCP Initialize Handshake"
+:Action. -> :ZorroV.MCP. "./tools/mcp_echo.exe|{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{},\"clientInfo\":{\"name\":\"IaOS.WB\",\"version\":\"0.1.0\"}}}"
+:Item. "MCP Edge-Case Tests"
+:SubItem. "MCP Non-JSON Stdout Filter"
+:Action. -> :ZorroV.MCP. "./tools/mcp_test_noisy.cmd|{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/list\",\"params\":{}}"
+:SubItem. "MCP Empty Stdout Guard"
+:Action. -> :ZorroV.MCP. "./tools/mcp_test_empty.cmd|{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/list\",\"params\":{}}"
+:SubItem. "MCP 5s Timeout Guard"
+:Action. -> :ZorroV.MCP. "./tools/mcp_test_hang.cmd|{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/list\",\"params\":{}}"
 :Item. "M$ File Explorer"
 :SubItem. "Open Explorer WB Root" 
 :Action. -> :System.Shell. "explorer ."
@@ -71,38 +56,37 @@
 :SubItem. "Explorer (IaMLGuides/)"
 :Action. -> :System.Shell. "explorer IaMLGuides"
 
-:Item. "Concurrent Test A -> gemma4:12b"
-:Action. -> :RunPrompt. "::System.Context.
-  :IaML.Doc.Head.
-    Title: "Concurrency Probe A"
-    Configuration: [Precision: High, Mode: Operating, TargetModel: "gemma4:12b"]
-  :eIaML.Doc.Head.
-  :IaML.Doc.Body.
-    :Ia.Inst.
-      Summarize zero-copy O(n) streaming in two sentences.
-    :eIa.Inst.
-  :eIaML.Doc.Body.
-:eSystem.Context."
-:Item. "Concurrent Test B -> gemma3:1b"
-:Action. -> :RunPrompt. "::System.Context.
-  :IaML.Doc.Head.
-    Title: "Concurrency Probe B"
-    Configuration: [Precision: High, Mode: Operating, TargetModel: "gemma3:1b"]
-  :eIaML.Doc.Head.
-  :IaML.Doc.Body.
-    :Ia.Inst.
-      Reply with a one-line status check.
-    :eIa.Inst.
-  :eIaML.Doc.Body.
-:eSystem.Context."
-
-:Menu. "Local Shell"
+:Menu. "Ollama Shell"
 :Item. "List Local Models (ollama list)"
 :Action. -> :System.Shell. "ollama list"
 :Item. "Check Loaded Models (ollama ps)"
+:Shortcut. "Ctrl+O"
 :Action. -> :System.Shell. "ollama ps"
-:Item. "Inspect Model Metadata (Requester)"
-:Action. -> :System.Shell. "ollama show <SelectModelRequester>"
+:Item. "Warm Current Active Model (30m)"
+:Shortcut. "Ctrl+W"
+:Action. -> :System.Shell. "ollama run {{ACTIVE_MODEL}} --keepalive 30m OK"
+:SpacerLine.
+:Item. "Ollama Show (Model Info)"
+:SubItem. "Show Current Model Info (ollama show)"
+:Action. -> :System.Shell. "ollama show {{ACTIVE_MODEL}}"
+:SubItem. "Ollama 'Show' (Model License)"
+:Action. -> :System.Shell. "ollama show {{ACTIVE_MODEL}} --license"
+:SubItem. "Ollama 'Show' (ModelFile)"
+:Action. -> :System.Shell. "ollama show {{ACTIVE_MODEL}} --modelfile"
+:SubItem. "Ollama 'Show' (Model) Parameters"
+:Action. -> :System.Shell. "ollama show {{ACTIVE_MODEL}} --parameters"
+:SubItem. "Ollama 'Show' (Model) System Message"
+:Action. -> :System.Shell. "ollama show {{ACTIVE_MODEL}} --system"
+:SubItem. "Ollama 'Show' (Model) Template"
+:Action. -> :System.Shell. "ollama show {{ACTIVE_MODEL}} --template"
+:Item. "Last Shell Output (to Composer)"
+:Action. -> :TextInsert. "{{LAST_SHELL_OUTPUT}}"
+:SpacerLine.
+:SubItem. "Ollama Help (then use Last Shell Output)"
+:Shortcut. "Ctrl+1"
+:Action. -> :System.Shell. "ollama help"
+:SubItem. "Ollama 'Show' Help"
+:Action. -> :System.Shell. "ollama show --help"
 :SpacerLine.
 :Item. "Ollama Speed & Latency Probe 11434"
 :Action. -> :System.Shell. "curl -s http://127.0.0.1:11434/api/tags"
@@ -112,21 +96,32 @@
 :Action. -> :Ollama.PingActive.
 :Item. "Insert Active Model Into Composer"
 :Action. -> :TextInsert. "{{ACTIVE_MODEL}}"
-:Item. "Fast Ping (Requester)"
-:Action. -> :System.Shell. "ollama run <SelectModelRequester> --think=false --keepalive 30m OK"
 :Item. "Fast Ping (Current Model)"
 :Action. -> :System.Shell. "powershell -NoProfile -ExecutionPolicy Bypass -File tools\ollama_ping.ps1 -Model {{ACTIVE_MODEL}} -Prompt OK"
-:Item. "Warm Current Active Model (30m)"
-:Action. -> :System.Shell. "ollama run {{ACTIVE_MODEL}} --keepalive 30m OK"
-:SpacerLine.
 :Item. "Benchmark Load vs Eval (--verbose)"
-:Action. -> :System.Shell. "ollama run gemma4:12b --think=false --verbose OK"
+:Action. -> :System.Shell. "ollama run gemma4:e4b --think=false --verbose OK"
 :SpacerLine.
 :Item. "Network Checks - Active Ports"
 :Action. -> :System.Shell. "netstat -ano"
 :Item. "Git Status (D:/iatp-iaml)"
 :Action. -> :System.Shell. "git -C D:/iatp-iaml status -s"
+
+:Menu. "iatp://IaML"
+:Item. "Insert iatp:// URI & T-Pipe Frame"
+:Action. -> :TextInsert. "iatp://Kununurra.Museum.glam.au/exec/Kununurra.Museum/eHum?input=probe\n\n:RouteTo.khs.Collection.Photos.\n:Burst. 48\n{{Cursor:Selection}}0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF\n:Burst. 0\n:eBurst."
+:Item. "Insert Global Vars & Crew Envelope"
+:Action. -> :TextInsert. "::System.Context.\n  :IaML.Document.\n    :IaML.Head.\n      :Ia.Identity. 'iatp://Kununurra.Museum.glam.au/'\n      :Ia.ModelTarget. '{{ACTIVE_MODEL}}'\n      :Ia.Security.Profile. Level='Level_ZeroTrust'\n        :Ia.Security.Supervisor. Target_Agent='AuditorAgent' Intervention_Mode='RealTime_KillSwitch'\n      :eIa.Security.Profile.\n      :Ia.Univ.Global.Vars.\n        :Var.Payload_Type. 'iaml/stream'\n        :Var.Source_Protocol. 'IATP/1.0'\n        :Var.Env_Locale. 'en-AU'\n        :Var.Active_Package. 'IaML/2.1'\n      :eIa.Univ.Global.Vars.\n    :eIaML.Head.\n    :IaML.Body.\n      :Ia.Crew.\n        :Ia.Role. 'Inspector'\n        :Ia.Delegate. 'ArchivistNode'\n      :eIa.Crew.\n      :Ia.eHum.\n        {{Cursor:Selection}}\n      :eIa.eHum.\n      :Ia.Inst.\n        Validate structure, security posture, and crew delegation against IaML/2.1 and IATP/1.0.\n      :eIa.Inst.\n    :eIaML.Body.\n  :eIaML.Document.\n:eSystem.Context."
+:Item. "Insert ZorroBridge (OnDemand + Idle_TTL)"
+:Action. -> :TextInsert. "::System.Context.\n  :IaML.Document.\n    :IaML.Head.\n      :Ia.Identity. 'iatp://Kununurra.Museum.glam.au/'\n      :Ia.ModelTarget. '{{ACTIVE_MODEL}}'\n    :eIaML.Head.\n    :IaML.Body.\n      :Ia.MsgPort. Name='zorro_mcp_port'\n        :Ia.ZorroBridge. TargetPort='57027' OnDemand='true' Idle_TTL='60'\n          ./tools/mcp_echo.exe\n        :eIa.ZorroBridge.\n      :eIaML.MsgPort.\n      :Ia.eHum.\n        {{Cursor:Selection}}\n      :eIa.eHum.\n    :eIaML.Body.\n  :eIaML.Document.\n:eSystem.Context."
+:Item. "Insert Sidecar Manifest (Full Identity)"
+:Action. -> :TextInsert. ":IaML.Model.Sidecar.\n  :Model.Identity. '{{ACTIVE_MODEL}}'\n  :Date.Sensed. '2026-12-07'\n  :Status. 'MOUNTED'\n  :Type. 'Sovereign Cognitive Weights'\n  :Constraint. 'Local edge execution; preserve full model identity string'\n:eIaML.Model.Sidecar."
 :SpacerLine.
+:Item. "Test T-Pipe, Dodo Guard & ZeroCycleDrop"
+:Action. -> :RunPrompt. "::System.Context.\n  :Ia.Doc.Head.\n    :Title. 'IATP/1.0 Transport & Containment Audit'\n    :TargetModel. '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.eHum.\n      {{Cursor:Selection}}\n    :eIa.eHum.\n    :Ia.Inst.\n      Test and audit the selection against IATP/1.0 (draft-00/01/02): check :RouteTo.<Lane>. -> :Burst. <len> -> :Burst. 0 -> :eBurst. framing, verify Dodo Guard (>10 nested cycles -> Dodo.Drop), check path traversal (../ or ..\\) and Level_ZeroTrust ZeroCycleDrop rules, and report any violations.\n    :eIa.Inst.\n  :eIa.Doc.Body.\n:eSystem.Context."
+:Item. "Test DTD & Grammar Conformance (00-02)"
+:Action. -> :RunPrompt. "::System.Context.\n  :Ia.Doc.Head.\n    :Title. 'IaML/2.1 Syntax & DTD Conformance Test'\n    :TargetModel. '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.eHum.\n      {{Cursor:Selection}}\n    :eIa.eHum.\n    :Ia.Inst.\n      Audit the selection for IaML/2.1 syntax (draft-00/01/02) and DTD element/attribute rules: verify :Tag. / :eTag. pairing, reserved prefix enforcement (:Ia., :IaML., ::System.), untrusted ingress colon safety in :Ia.eHum. / :Ia.Traffic.Flow., and compact bus codes (READY 0x0, BUSY 0x1, ERROR 0x7F).\n    :eIa.Inst.\n  :eIa.Doc.Body.\n:eSystem.Context."
+:Item. "Test Local-First Routing & Interim Port 57027"
+:Action. -> :RunPrompt. "::System.Context.\n  :Ia.Doc.Head.\n    :Title. 'Local-First Execution & Port 57027 Check'\n    :TargetModel. '{{ACTIVE_MODEL}}'\n  :eIa.Doc.Head.\n  :Ia.Doc.Body.\n    :Ia.eHum.\n      {{Cursor:Selection}}\n    :eIa.eHum.\n    :Ia.Inst.\n      Evaluate the selection for local-first execution (exec/blit/cop/auto), interim TCP port 57027 vs federated TLS 1.3 (port 443), URI query fallback order (input, payload, text), and Non-Agent Exclusion (hum strictly human-only; agents under org/corp).\n    :eIa.Inst.\n  :eIa.Doc.Body.\n:eSystem.Context."
 
 :Menu. "Guides"
 :Item. "Dynamic Guide Index"
@@ -135,4 +130,5 @@
 :Item. "IaML QuickStart Guide"
 :Action. -> :Guide.Open. "IaML_QuickStart.guide"
 :Item. "Agents Guardrails Guide"
-:Action. -> :Guide.Open. "iatp-iaml_Agents_Guardrails.guide"
+:Action. -> :Guide.Open. "iatp-iaml_Agents_Guardrails.guide"  Model
+ 
